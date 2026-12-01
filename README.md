@@ -1,1 +1,45 @@
-# stardew-web
+# Vale Web — motor independente
+
+Protótipo de exploração 2D para usar recursos de uma instalação legítima de Stardew Valley. Não é o jogo original nem um port completo. Nenhum asset proprietário é distribuído.
+
+## Rodar
+
+Requisitos: Python 3 e navegador moderno. Node 22 para testes; Git e GitHub CLI para publicar. Não precisa de npm install.
+
+```sh
+bash scripts/serve.sh
+```
+
+Abra http://127.0.0.1:8080 e clique em Demonstração para testar sem instalar o jogo. Na demonstração, explore a trilha horizontal até a saída direita; os mapas estão conectados. WASD/setas, E para falar, Esc para fechar, inventário e save. Controles táteis aparecem em dispositivos de toque.
+
+## Recursos locais do jogo
+
+1. Instale SMAPI e StardewXnbHack compatíveis com a sua instalação, conforme https://github.com/Pathoschild/StardewXnbHack e https://smapi.io/.
+2. Execute `bash scripts/extract.sh "/caminho/da/instalacao"`. O extrator original roda localmente e gera `Content (unpacked)`. O script não copia os recursos para o repositório. Se estiver no Chromebook, pode copiar a pasta extraída de seu próprio PC via armazenamento local.
+3. No site, importe `Content (unpacked)`. Selecione um mapa TMX e jogue. A pasta original com XNB bruto não é interpretada pelo navegador. O extrator usa um runtime do jogo para formatos personalizados.
+
+## Arquitetura
+
+- `assets.js`: File API, resolução case-insensitive de caminhos e cache de imagens.
+- `map.js`: TMX ortogonal, CSV/XML/base64 (gzip/zlib), tilesets PNG/TSX, animações de tiles, camadas e propriedades Warp.
+- `player.js`, `engine.js`: loop Canvas 2D, câmera, colisão, NPCs de demonstração, transições por Warp.
+- `inventory.js`, `dialogue.js`: catálogos antigos e 1.6, itens grandes, retratos e páginas simples de diálogos.
+- `audio.js`, `save.js`: reprodução de faixas locais compatíveis e saves IndexedDB.
+- `demo.js`: gera assets próprios em memória para testes.
+- `main.js`: interface e controles.
+
+PNG originais são decodificados pelo navegador, sem filtros de suavização. Arquivos não são enviados ao servidor; não há endpoint de upload, biblioteca externa de runtime ou telemetria. Scripts não servem a pasta do jogo. O gitignore usa lista de permissões; não force o commit de assets. O workflow copia somente código conhecido. Os saves são por origem/dispositivo e a pasta precisa ser reimportada em cada sessão. A demo tem save separado.
+
+## GitHub Pages
+
+O repositório já está criado. Para ativar a hospedagem, abra Settings > Pages > Source > GitHub Actions e Actions > Pages > Run workflow. Depois cada aparelho abre a URL publicada e importa sua própria pasta local; o PC de casa não precisa ficar ligado. A URL prevista é https://pdr7-001.github.io/stardew-web/.
+
+Para criar outro repositório em outra conta, o script `bash scripts/publish.sh` numa cópia nova cria `stardew-web` público na conta autenticada pelo GitHub CLI; não sobrescreve repo existente.
+
+## Testes
+
+`npm test` executa os testes unitários. A demonstração serve para verificação visual, controles, troca de mapa e save. Não foram usados recursos originais nos testes.
+
+## Limites reais
+
+Não implementa o parser XNB no navegador (usa StardewXnbHack + SMAPI), a lógica proprietária, agricultura, quests, eventos, agenda dos NPCs, casamento, combate, relógio, multiplayer, todos os tipos de mapas/portas, shaders ou saves oficiais. NPCs são posicionados experimentalmente perto da entrada, não segundo as agendas originais. O desenho do fazendeiro é aproximado e não compõe roupas/cabelo. A interface de diálogo não é a original; comandos condicionais não são interpretados. As strings embutidas de localização podem aparecer sem resolução. Catálogo é experimental, não uma economia fiel. Áudio XACT não é decodificado: só arquivos WAV/OGG/MP3/M4A que o usuário já tenha preparado. Nem todas as propriedades xTile têm equivalente. O nome Stardew Valley é usado apenas para indicar compatibilidade pretendida.

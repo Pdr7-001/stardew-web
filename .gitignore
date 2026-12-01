@@ -1,0 +1,21 @@
+# Deny everything by default, then allow only project source.
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/styles.css
+!/package.json
+!/src/
+/src/*
+!/src/*.js
+!/scripts/
+/scripts/*
+!/scripts/*.sh
+!/tests/
+/tests/*
+!/tests/*.mjs
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/pages.yml
