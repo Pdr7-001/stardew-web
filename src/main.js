@@ -5,8 +5,9 @@ function resetImport(){ready=false;saved=null;assets?.dispose();assets=null;inve
 async function prepare(a,k){
  assets=a;key=k;saved=null;const maps=a.maps();
  if(k==='local'){
-  const s=a.summary();$('#report').textContent=`Selecionados: ${s.selected} | Recursos reconhecidos: ${s.accepted} | Ignorados: ${s.ignored}\nXNB: ${s.xnb} | Candidatos a mapa: ${s.maps} | Sprites de NPC: ${s.characters} | Diálogos: ${s.dialogues} | Retratos: ${s.portraits}`;
+  const s=a.summary();$('#report').textContent=`Selecionados: ${s.selected} | Recursos reconhecidos: ${s.accepted} | Ignorados: ${s.ignored} | Vazios: ${s.empty}\nXNB: ${s.xnb} | Candidatos a mapa: ${s.maps} | Sprites de NPC: ${s.characters} | Diálogos: ${s.dialogues} | Retratos: ${s.portraits}`;
   try{const checks=await a.diagnostics(['data/objects.xnb','data/bigcraftables.xnb','maps/farm.xnb','characters/farmer/farmer_base.xnb','maps/springobjects.xnb']);$('#report').textContent+='\n\nVerificação de arquivos (local):\n'+checks.join('\n')}catch(e){$('#report').textContent+='\nFalha no diagnóstico: '+e.message;console.error(e)}
+  if(s.accepted>0&&s.empty===s.accepted)throw Error('Todos os recursos selecionados estão vazios. Extraia novamente a instalação antes de jogar.');
   if(!maps.length)throw Error(s.accepted===0?'Não há recursos do jogo nessa seleção. Procure a pasta Content com Maps, Characters e Data. Arquivos DLL/EXE não contêm os mapas necessários.':'Recursos encontrados, mas nenhum mapa. Verifique se a pasta Content/Maps foi copiada.');
  }
  if(!maps.length)throw Error('Nenhum mapa encontrado.');
@@ -29,7 +30,7 @@ $('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value=
 async function start(resume){
  if(working||!assets||!ready)return;
  working=true;controls(false);
- const path=resume?saved?.map:$('#maps').value;
+ const path=resume?saved?.map:(key==='local'?(assets.mapPath('Farm')||$('#maps').value):$('#maps').value);
  const progress=t=>{info(t);$('#loading').textContent=t;$('#loading').hidden=false};
  try{
   if(!path)throw Error('Selecione um mapa.');
@@ -44,7 +45,7 @@ async function start(resume){
   inventory.draw($('#bar'));
   $('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
   $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'RECURSOS ORIGINAIS LOCAIS';
-  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar.'+(inventory.error?' Aviso: '+inventory.error:''));
+  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
   engine?.stop();sound?.close();
   info('Não foi possível iniciar '+path+': '+(e.message||e));

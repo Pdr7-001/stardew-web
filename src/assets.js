@@ -16,7 +16,7 @@ export class Assets{
  async diagnostics(paths){
   return Promise.all(paths.map(async path=>{const key=this.resolve(path);if(!key)return path+': ausente';try{const s=await inspectFile(this.files.get(key));return key+': '+s.size+' bytes | '+s.format+' | '+(s.hex||'(vazio)')}catch(e){return key+': falha de leitura: '+e.message}}));
  }
- summary(){return {selected:this.selected,accepted:this.files.size,ignored:this.ignored,xnb:this.keys('','.xnb').length,maps:this.maps().length,characters:this.keys('characters/','.png').filter(p=>p.split('/').length===2).length,dialogues:this.keys('characters/dialogue/','.json').length,portraits:this.keys('portraits/','.png').length};}
+ summary(){return {selected:this.selected,accepted:this.files.size,empty:[...this.files.values()].filter(f=>f.size===0).length,ignored:this.ignored,xnb:this.keys('','.xnb').length,maps:this.maps().length,characters:this.keys('characters/','.png').filter(p=>p.split('/').length===2).length,dialogues:this.keys('characters/dialogue/','.json').length,portraits:this.keys('portraits/','.png').length};}
 
  add(path,file){this.files.set(norm(path),file)}
  keys(prefix='',ext=''){const p=norm(prefix),all=new Set(this.files.keys());if(ext==='.json'||ext==='.png')for(const k of this.files.keys())if(k.endsWith('.xnb'))all.add(k.slice(0,-4)+ext);return [...all].filter(k=>k.startsWith(p)&&k.endsWith(ext)).sort()}
@@ -27,8 +27,8 @@ export class Assets{
  async text(p){return this.file(p).text()}
  async json(p){const k=this.resolve(p);const obj=k?.endsWith('.xnb')?(await this.unpack(k)).data:JSON.parse(await this.text(p));if(!obj||obj instanceof Blob||typeof obj!=='object')throw Error('Dados JSON incompatíveis: '+p);return 'header'in obj&&'content'in obj?obj.content:obj}
  async image(p){const k=this.resolve(p);if(!k)throw Error('Textura ausente: '+p);if(!this.images.has(k))this.images.set(k,(async()=>{let data=this.files.get(k);if(k.endsWith('.xnb')){const x=await this.unpack(k);if(x.type!=='png')throw Error('Não é uma textura: '+p);data=x.data}return createImageBitmap(data)})().catch(e=>{this.images.delete(k);throw e}));return this.images.get(k)}
- texture(source,base='maps/map.tmx'){const normalized=norm(source).replace(/\.(xnb|png)$/i,'')+'.png',name=normalized.split('/').pop();return [normalized,relative(base,normalized),relative(base,name),'maps/'+name,'tilesheets/'+name,name].find(p=>this.has(p))}
+ texture(source,base='maps/map.tmx'){const normalized=norm(source).replace(/\.(xnb|png)$/i,'')+'.png',name=normalized.split('/').pop(),seasonal=name.replace(/^(summer|fall|winter)_/,'spring_');return [normalized,relative(base,normalized),relative(base,name),'maps/'+name,'tilesheets/'+name,name,'maps/'+seasonal,'tilesheets/'+seasonal].find(p=>this.has(p))}
  maps(){const result=new Map();for(const p of this.keys('maps/')){if(!/\.(tmx|tbin|xnb)$/.test(p)||/\.[a-z]{2}(-[a-z]{2})?\./.test(p))continue;const key=p.replace(/\.[^.]+$/,'');if(p.endsWith('.tmx')||!result.has(key)||p.endsWith('.tbin')&&result.get(key).endsWith('.xnb'))result.set(key,p)}return [...result.values()].sort()}
- mapPath(name){const target=norm(name).replace(/\.(tmx|tbin|xnb)$/,'').split('/').pop();return this.maps().find(p=>p.split('/').pop().replace(/\.[^.]+$/,'')===target)}
+ mapPath(name){const target=norm(name).replace(/\.(tmx|tbin|xnb)$/,'').replace(/^maps\//,'');const maps=this.maps();return maps.find(p=>p.replace(/^maps\//,'').replace(/\.[^.]+$/,'')===target)||maps.find(p=>p.split('/').pop().replace(/\.[^.]+$/,'')===target.split('/').pop())}
  dispose(){for(const p of this.images.values())p.then(i=>i.close()).catch(()=>{});this.images.clear();this.decoded.clear()}
 }
