@@ -6,6 +6,7 @@ async function prepare(a,k){
  assets=a;key=k;saved=null;const maps=a.maps();
  if(k==='local'){
   const s=a.summary();$('#report').textContent=`Selecionados: ${s.selected} | Recursos reconhecidos: ${s.accepted} | Ignorados: ${s.ignored}\nXNB: ${s.xnb} | Candidatos a mapa: ${s.maps} | Sprites de NPC: ${s.characters} | Diálogos: ${s.dialogues} | Retratos: ${s.portraits}`;
+  const checks=await a.diagnostics(['data/objects.xnb','data/bigcraftables.xnb','maps/farm.xnb','characters/farmer/farmer_base.xnb','maps/springobjects.xnb']);$('#report').textContent+='\n\nVerificação de arquivos (local):\n'+checks.join('\n');
   if(!maps.length)throw Error(s.accepted===0?'Não há recursos do jogo nessa seleção. Procure a pasta Content com Maps, Characters e Data. Arquivos DLL/EXE não contêm os mapas necessários.':'Recursos encontrados, mas nenhum mapa. Verifique se a pasta Content/Maps foi copiada.');
  }
  if(!maps.length)throw Error('Nenhum mapa encontrado.');
@@ -13,7 +14,7 @@ async function prepare(a,k){
  $('#maps').replaceChildren(...maps.map(p=>{const o=document.createElement('option');o.value=p;o.textContent=p.split('/').pop();return o}));
  $('#maps').value=a.mapPath('Farm')||maps[0];
  try{saved=await load(key)}catch(e){console.warn(e)}
- if(k==='local'&&count===0)throw Error('Nenhum item original foi lido. '+(inventory.error||'Verifique Content/Data/Objects.xnb ou ObjectInformation.xnb.'));
+ if(k==='local'&&count===0)inventory.error='Catálogo indisponível; é possível testar os mapas separadamente. '+(inventory.error||'Verifique Content/Data.');
  $('#mode').textContent=k==='demo'?'MODO DE TESTE — SEM ASSETS ORIGINAIS':'RECURSOS LOCAIS IMPORTADOS';
  info(`${a.files.size} recursos reconhecidos · ${maps.length} candidatos a mapa · ${count} itens`+(inventory.error?' | Aviso: '+inventory.error:''));
  ready=true;
@@ -43,7 +44,7 @@ async function start(resume){
   inventory.draw($('#bar'));
   $('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
   $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'RECURSOS ORIGINAIS LOCAIS';
-  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar.');
+  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
   engine?.stop();sound?.close();
   info('Não foi possível iniciar '+path+': '+(e.message||e));

@@ -1,4 +1,4 @@
-import {decodeXnb} from './xnb.js';
+import {decodeXnb,inspectFile} from './xnb.js';
 export const norm=p=>p.replaceAll('\\','/').replace(/^\.?\//,'').toLowerCase();
 export function relative(base,source){const parts=base.split('/').slice(0,-1);for(const s of source.replaceAll('\\','/').split('/')){if(s==='..')parts.pop();else if(s&&s!=='.')parts.push(s)}return parts.join('/')}
 export class Assets{
@@ -10,8 +10,11 @@ export class Assets{
    const dirs=/^(maps|characters|data|portraits|strings|tilesheets|audio|music|sounds|minigames|loosesprites|terrainfeatures|buildings|animals|fonts|effects|credits|fishing|menus|tools)$/i;
    const root=content>=0?content+1:parts.findIndex(x=>dirs.test(x));
    if(root<0||root>=parts.length-1||!/\.(xnb|png|json|tmx|tsx|tbin|wav|ogg|mp3|m4a)$/i.test(parts.at(-1))){this.ignored++;continue}
-   const key=norm(parts.slice(root).join('/'));this.roots.add(parts.slice(0,root).join('/'));this.files.set(key,f);
+   if(parts.some(p=>p==='__MACOSX'||p.startsWith('._'))){this.ignored++;continue}const key=norm(parts.slice(root).join('/'));this.roots.add(parts.slice(0,root).join('/'));const previous=this.files.get(key);if(!previous||(f.size??0)>(previous.size??0))this.files.set(key,f);
   }
+ }
+ async diagnostics(paths){
+  return Promise.all(paths.map(async path=>{const key=this.resolve(path);if(!key)return path+': ausente';try{const s=await inspectFile(this.files.get(key));return key+': '+s.size+' bytes | '+s.format+' | '+(s.hex||'(vazio)')}catch(e){return key+': falha de leitura: '+e.message}}));
  }
  summary(){return {selected:this.selected,accepted:this.files.size,ignored:this.ignored,xnb:this.keys('','.xnb').length,maps:this.maps().length,characters:this.keys('characters/','.png').filter(p=>p.split('/').length===2).length,dialogues:this.keys('characters/dialogue/','.json').length,portraits:this.keys('portraits/','.png').length};}
 

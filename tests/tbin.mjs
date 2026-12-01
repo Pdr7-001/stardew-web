@@ -10,3 +10,7 @@ test('Content selected directly and extra wrapper folders',()=>{for(const p of [
 
 import {tilesheetGeometry} from '../src/map.js';
 test('normalize source tile size without resampling original image',()=>{assert.deepEqual(tilesheetGeometry({image:'sheet',cols:4,rows:2,w:64,h:64,mx:0,my:0,sx:0,sy:0},{width:64,height:32}),{w:16,h:16,mx:0,my:0,sx:0,sy:0});assert.throws(()=>tilesheetGeometry({image:'bad',cols:4,rows:2,w:16,h:16,mx:0,my:0,sx:0,sy:0},{width:1,height:1}))});
+
+import {identifyHeader,decodeXnb} from '../src/xnb.js';
+test('identify actual signatures and report invalid data',async()=>{const bytes=s=>new TextEncoder().encode(s).buffer;assert.equal(identifyHeader(bytes('XNBw')).format,'xnb');assert.equal(identifyHeader(bytes('tBIN10')).format,'tbin');assert.equal(identifyHeader(bytes('')).format,'vazio');assert.equal((await decodeXnb(new Blob(['{"test":1}']))).data.test,1);await assert.rejects(decodeXnb(new Blob(['bad'])),/3 bytes; formato desconhecido/)});
+test('ignore mac resource forks and prefer nonempty duplicate',()=>{const a=new Assets([{webkitRelativePath:'root/Content/Maps/Farm.xnb',size:100},{webkitRelativePath:'root/Content/Maps/Farm.xnb',size:0},{webkitRelativePath:'root/__MACOSX/Content/Maps/._Farm.xnb',size:50}]);assert.equal(a.file('maps/farm.xnb').size,100);assert.equal(a.files.size,1)});
