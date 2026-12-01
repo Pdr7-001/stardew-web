@@ -66,3 +66,6 @@ Diálogos usam páginas, retratos e texto localizado; aparências de NPC usam da
 
 ### V16
 Corrige portas com horário/amizade, portas internas, consulta básica Data/Shops, validação de quadros opacos, respostas de diálogo e tokens, interface com atlas MenuTiles, baú em grade, tela cheia no jogo. As regras completas de game state, lojas com consultas complexas, todas as rotas e eventos e validação visual com Content real continuam incompletas.
+
+### V17
+NPCs: combina dados modernos, disposições legadas e horários locais. Portas: ações e saídas reversas para residências, com horários inferidos somente quando faltam ações explícitas. Ferramentas iniciais e ações básicas, cultivo e rega persistentes. Não implementa integralmente combate, pesca, todas as condições ou a animação original das ferramentas. A inferência de portas e quadros precisa de validação com a instalação real.

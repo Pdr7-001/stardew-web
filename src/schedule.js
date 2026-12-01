@@ -4,11 +4,11 @@ export function chooseSchedule(data,s,depth=0,key=null){
  if(depth>6||!data)return '';
  const day=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][((s.day||1)-1)%7],season=s.season||'spring';
  const keys=key?[key]:[season+'_'+s.day,String(s.day),season+'_'+day,day,season,'default','spring'];
- for(const k of keys){const v=data[k];if(typeof v!=='string')continue;const goto=/^GOTO\s+(\S+)$/i.exec(v.trim());if(goto){const result=chooseSchedule(data,s,depth+1,goto[1]);if(result)return result;continue}if(/^(MAIL|NOT|GOTO)\b/i.test(v))continue;return v}return '';
+ for(const k of keys){const v=data[k]??Object.entries(data).find(([key])=>key.toLowerCase()===k.toLowerCase())?.[1];if(typeof v!=='string')continue;const goto=/^GOTO\s+(\S+)$/i.exec(v.trim());if(goto){const result=chooseSchedule(data,s,depth+1,goto[1]);if(result)return result;continue}if(/^(MAIL|NOT|GOTO)\b/i.test(v))continue;return v}return '';
 }
 export function parseSchedule(text,home){
  let location=home.location;const points=[{time:0,location,tile:home.tile,dir:home.dir}];
- for(const segment of String(text).split('/')){const a=segment.trim().match(/"[^"]*"|\S+/g)||[],t=/^(a)?(\d{1,4})$/i.exec(a.shift()||'');if(!t)continue;const h=Number(t[2]);if(h%100>=60)continue;const time=Math.floor(h/100)*60+h%100;if(a[0]==='bed'){points.push({time,location:home.location,tile:home.tile,dir:home.dir});continue}
+ for(const segment of String(text).split(/\/(?=(?:a?\d{1,4}\s|GOTO\b|MAIL\b|NOT\b))/i)){const a=segment.trim().match(/"[^"]*"|\S+/g)||[],t=/^(a)?(\d{1,4})$/i.exec(a.shift()||'');if(!t)continue;const h=Number(t[2]);if(h%100>=60)continue;const time=Math.floor(h/100)*60+h%100;if(a[0]==='bed'){points.push({time,location:home.location,tile:home.tile,dir:home.dir});continue}
  if(!/^-?\d+$/.test(a[0]||''))location=a.shift()||location;const x=Number(a.shift()),y=Number(a.shift());if(!Number.isInteger(x)||!Number.isInteger(y))continue;const d=/^[0-3]$/.test(a[0]||'')?direction(Number(a.shift())):2;points.push({time,location,tile:{x,y},dir:d,arrive:!!t[1],animation:a[0]?.startsWith('"')?null:a[0]||null,dialogue:a.find(x=>x.startsWith('"'))?.slice(1,-1)});
  }return points.sort((a,b)=>a.time-b.time);
 }
@@ -35,3 +35,5 @@ export function localPlan(assets,locations,map,n,minutes){
  const tile=p=>({x:Math.floor(p.x/map.tw),y:Math.floor(p.y/map.th)});
  const route=findPath(map,tile(start),tile(target));return {start:route.length?start:target,target,route,index,endDir:current.dir,dialogue:current.dialogue};
 }
+
+export async function recoverScheduleHomes(assets,homes,session){const known=new Map(homes.map(h=>[h.name.toLowerCase(),h]));for(const p of assets.keys('characters/schedules/','.json')){const name=p.split('/').pop().replace(/\.json$/,'');if(name.includes('.')||known.has(name))continue;if(!assets.has('characters/'+name+'.png')||!assets.has('characters/dialogue/'+name+'.json'))continue;try{const d=await assets.json(p),text=chooseSchedule(d,session)||Object.values(d).find(v=>typeof v==='string'&&/^\d/.test(v));const m=/(?:^|\/)a?\d+\s+(\S+)\s+(-?\d+)\s+(-?\d+)\s+([0-3])/.exec(text||'');if(m)known.set(name,{name,location:m[1],tile:{x:+m[2],y:+m[3]},dir:direction(+m[4]),texture:name,w:16,h:32,appearances:[]})}catch(e){console.warn(p,e)}}return [...known.values()]}

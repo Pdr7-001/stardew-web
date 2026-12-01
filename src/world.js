@@ -34,7 +34,7 @@ export function doorInReach(player,map){
  for(const [x,y] of facingTiles(player,map)){const door=map.doorAt(x,y)||map.warpAt((x+.5)*map.tw,(y+.5)*map.th);if(door)return door}
  // Some doors have an interaction tile slightly beside the drawn entrance.
  const tx=Math.floor(player.x/map.tw),ty=Math.floor(player.y/map.th);
- const candidates=(map.structures||[]).map(s=>s.door).filter(Boolean).filter(d=>Math.abs(d.x-tx)<=1&&Math.abs(d.y-ty)<=2&&ty>=d.y);
+ const candidates=[...(map.structures||[]).map(s=>s.door).filter(Boolean),...(map.derivedDoors||[])].filter(d=>Math.abs(d.x-tx)<=1&&Math.abs(d.y-ty)<=2&&ty>=d.y);
  return candidates.sort((a,b)=>Math.abs(a.x-tx)+Math.abs(a.y-ty)-Math.abs(b.x-tx)-Math.abs(b.y-ty))[0]||null;
 }
 export function doorAllowed(door,minutes=360,session={}){
@@ -42,7 +42,7 @@ export function doorAllowed(door,minutes=360,session={}){
  if(door.entry)return false;
  const [open,close,...extra]=door.conditions||[];
  if(!/^\d+$/.test(open||'')||!/^\d+$/.test(close||''))return false;
- if(extra.length>=2){const points=Number(extra[1]);if(!Number.isFinite(points)||(session.friendship?.[extra[0].toLowerCase()]||0)<points)return false;}
+ if(extra.length>=2&&session.season!=='winter'){const points=Number(extra[1]);if(!Number.isFinite(points)||(session.friendship?.[extra[0].toLowerCase()]||0)<points)return false;}
  const hhmm=Math.floor(minutes/60)*100+minutes%60;
  return hhmm>=Number(open)&&hhmm<Number(close);
 }
@@ -64,3 +64,10 @@ export function interiorDoor(map,x,y,session={}){
  if(action.length>1&&!action.slice(1).some(n=>(session.friendship?.[n.toLowerCase()]||0)>=500))return 'locked';
  map.openDoors??=new Set();map.openDoors.add(x+':'+y);map.openDoors.add(x+':'+(y-1));return true;
 }
+
+export const residentialMaps=['JoshHouse','HaleyHouse','SamHouse','Trailer','Trailer_Big','ManorHouse','ScienceHouse','SebastianRoom','LeahHouse','ElliottHouse','Tent','WitchHut','WizardHouse','AnimalShop','SeedShop','Hospital','Blacksmith','FishShop','Saloon','JojaMart','ArchaeologyHouse','CommunityCenter','AdventureGuild'];
+export function reverseDoors(outside,inside,assets,locations){const result=[];for(const w of inside.warps||[]){if(destinationPath(assets,w.name,locations)!==outside.path||!Number.isInteger(w.tx)||!Number.isInteger(w.ty)||w.tx<0||w.ty<1||w.tx>=outside.w||w.ty>=outside.h)continue;const x=w.tx,y=w.ty-1;
+ let explicit=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(outside.doorAt(x+dx,y+dy))explicit=true;if(explicit)continue;
+ // Reverse warp points at the outside landing tile; require adjacent building collision.
+ if(!outside.blocked((x+.5)*outside.tw,(y+.5)*outside.th))continue;
+ const name=inside.path.split('/').pop().replace(/\.[^.]+$/,'');result.push({x,y,name,tx:w.x,ty:w.y-1,locked:true,conditions:['900','2000'],inferred:true})}return result}

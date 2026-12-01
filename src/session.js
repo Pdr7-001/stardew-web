@@ -2,7 +2,7 @@ import {reserved} from './farm.js';
 // Independent save initialization from the imported map's marker layer.
 export const farmTypes=[['Farm','Padrão'],['Farm_Fishing','Ribeirinha'],['Farm_Foraging','Floresta'],['Farm_Mining','Colinas'],['Farm_Combat','Selvagem'],['Farm_FourCorners','Quatro cantos'],['Farm_Beach','Praia'],['Farm_Meadowlands','Prados']];
 export function newSession(profile={},seed=Date.now()>>>0){
- return {schema:2,profile:{name:String(profile.name||'Fazendeiro').trim().slice(0,24)||'Fazendeiro',farm:String(profile.farm||'Vale').trim().slice(0,24)||'Vale',favorite:String(profile.favorite||'').slice(0,40),layout:profile.layout||'Farm',gender:profile.gender==='female'?'female':'male',hair:Math.max(0,Math.min(15,Number(profile.hair)||0)),shirt:Math.max(0,Math.min(15,Number(profile.shirt)||0))},seed,day:1,season:'spring',year:1,minutes:360,money:500,introSeen:false,prologueSeen:false,chests:{},seenEvents:[],met:{},terrain:{},starterGift:false};
+ return {schema:2,profile:{name:String(profile.name||'Fazendeiro').trim().slice(0,24)||'Fazendeiro',farm:String(profile.farm||'Vale').trim().slice(0,24)||'Vale',favorite:String(profile.favorite||'').slice(0,40),layout:profile.layout||'Farm',gender:profile.gender==='female'?'female':'male',hair:Math.max(0,Math.min(15,Number(profile.hair)||0)),shirt:Math.max(0,Math.min(15,Number(profile.shirt)||0))},seed,day:1,season:'spring',year:1,minutes:360,money:500,introSeen:false,prologueSeen:false,chests:{},seenEvents:[],met:{},terrain:{},starterGift:false,plots:{},energy:270,water:40};
 }
 export function restoreSession(s){return s?.schema===2?{...s,met:s.met||{},terrain:s.terrain||{},seenEvents:s.seenEvents||[]}:newSession()}
 export function markerKind(index,props={}){
@@ -36,7 +36,7 @@ export function terrainFor(session,map){if(!Object.hasOwn(session.terrain,map.pa
 export function dialogueKey(data,name,session){
  const s=session||newSession(),met=Boolean(s.met?.[name.toLowerCase()]),weekday=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][(s.day-1)%7];
  const season=s.season||'spring';const candidates=[...(!met?['Introduction']:[]),season+'_'+s.day,String(s.day),season+'_'+weekday,weekday,'Default'];
- return candidates.find(k=>typeof data?.[k]==='string'&&data[k].trim()&&!/^\$[qrv]/.test(data[k]))||null;
+ return candidates.find(k=>typeof data?.[k]==='string'&&data[k].trim())||null;
 }
 export function advanceClock(s,minutes){s.minutes=Math.min(1560,s.minutes+minutes)}
-export function newDay(s){s.day++;if(s.day>28){s.day=1;const seasons=['spring','summer','fall','winter'],i=seasons.indexOf(s.season);s.season=seasons[(i+1)%4];if(i===3)s.year++}s.minutes=360}
+export function newDay(s){s.day++;if(s.day>28){s.day=1;const seasons=['spring','summer','fall','winter'],i=seasons.indexOf(s.season);s.season=seasons[(i+1)%4];if(i===3)s.year++}s.minutes=360;s.energy=270}
