@@ -1,7 +1,8 @@
 // World navigation is derived from locally imported map properties, not a menu.
 export function parseDoorAction(value){
  const t=(String(value??'').trim().match(/"[^"]*"|[^\s]+/g)||[]).map(s=>s.replace(/^"|"$/g,''));
- if(!/^(Warp|LockedDoorWarp|MagicWarp)$/i.test(t[0])||t.length<4)return null;
+ if(!/^(Warp|LockedDoorWarp|MagicWarp|LoadMap|ObeliskWarp)$/i.test(t[0])||t.length<4)return null;
+ if(/^(LoadMap|ObeliskWarp)$/i.test(t[0]))return /^-?\d+$/.test(t[2])&&/^-?\d+$/.test(t[3])?{name:t[1],tx:Number(t[2]),ty:Number(t[3]),locked:false,conditions:[]}:null;
  if(!/^-?\d+$/.test(t[1])||!/^-?\d+$/.test(t[2])||!t[3])return null;
  return {name:t[3],tx:Number(t[1]),ty:Number(t[2]),locked:/^LockedDoorWarp$/i.test(t[0]),conditions:t.slice(4)};
 }
@@ -20,7 +21,7 @@ export function facingTiles(player,map){
 export function destinationPath(assets,name,locations={}){
  const clean=String(name).replace(/\\/g,'/').replace(/^Maps\//i,'');
  const def=Object.entries(locations||{}).find(([k])=>k.toLowerCase()===clean.toLowerCase())?.[1];
- const candidates=[def?.CreateOnLoad?.MapPath,def?.MapPath,clean,...(/^(farmhouse|farmhouse0|farmhouse1)$/i.test(clean)?['FarmHouse','FarmHouse1','FarmHouse0']:[]),({farmhouse:'FarmHouse',mine:'Mine',mines:'Mine',skullcave:'SkullCave',islandwest:'Island_W',islandeast:'Island_E',islandnorth:'Island_N',islandsouth:'Island_S',islandsoutheast:'Island_SE',islandfarmhouse:'IslandFarmHouse'})[clean.toLowerCase()]];
+ const candidates=[def?.CreateOnLoad?.MapPath,def?.MapPath,clean,...(({pierre:['SeedShop'],generalstore:['SeedShop'],hospital:['Hospital','Clinic'],clinic:['Hospital'],harvey:['Hospital'],carpenter:['ScienceHouse'],ranch:['AnimalShop'],blacksmith:['Blacksmith'],fishshop:['FishShop'],saloon:['Saloon'],jojamart:['JojaMart'],museum:['ArchaeologyHouse'],library:['ArchaeologyHouse']})[clean.toLowerCase()]||[]),...(/^(farmhouse|farmhouse0|farmhouse1)$/i.test(clean)?['FarmHouse','FarmHouse1','FarmHouse0']:[]),({farmhouse:'FarmHouse',mine:'Mine',mines:'Mine',skullcave:'SkullCave',islandwest:'Island_W',islandeast:'Island_E',islandnorth:'Island_N',islandsouth:'Island_S',islandsoutheast:'Island_SE',islandfarmhouse:'IslandFarmHouse'})[clean.toLowerCase()]];
  for(const candidate of candidates){if(!candidate||typeof candidate!=='string')continue;const p=assets.mapPath(candidate);if(p)return p}return null;
 }
 export function chooseFrame(frames,time){
@@ -30,17 +31,18 @@ export function chooseFrame(frames,time){
 }
 
 export function doorInReach(player,map){
- for(const [x,y] of facingTiles(player,map)){const door=map.doorAt(x,y);if(door)return door}
+ for(const [x,y] of facingTiles(player,map)){const door=map.doorAt(x,y)||map.warpAt((x+.5)*map.tw,(y+.5)*map.th);if(door)return door}
  // Some doors have an interaction tile slightly beside the drawn entrance.
  const tx=Math.floor(player.x/map.tw),ty=Math.floor(player.y/map.th);
  const candidates=(map.structures||[]).map(s=>s.door).filter(Boolean).filter(d=>Math.abs(d.x-tx)<=1&&Math.abs(d.y-ty)<=2&&ty>=d.y);
  return candidates.sort((a,b)=>Math.abs(a.x-tx)+Math.abs(a.y-ty)-Math.abs(b.x-tx)-Math.abs(b.y-ty))[0]||null;
 }
-export function doorAllowed(door,minutes=360){
+export function doorAllowed(door,minutes=360,session={}){
  if(!door.locked)return true;
  if(door.entry)return false;
  const [open,close,...extra]=door.conditions||[];
- if(!/^\d+$/.test(open||'')||!/^\d+$/.test(close||'')||extra.length)return false;
+ if(!/^\d+$/.test(open||'')||!/^\d+$/.test(close||''))return false;
+ if(extra.length>=2){const points=Number(extra[1]);if(!Number.isFinite(points)||(session.friendship?.[extra[0].toLowerCase()]||0)<points)return false;}
  const hhmm=Math.floor(minutes/60)*100+minutes%60;
  return hhmm>=Number(open)&&hhmm<Number(close);
 }
@@ -54,4 +56,11 @@ export function arrivalPoint(map,warp,reverseExit,returnHouse){
  // No invented center spawn for farmhouse: use the usual entrance in the small level-zero map.
  if(/\/farmhouse(?:0|1)?\./i.test(map.path))return {x:3,y:10};
  return {x:warp.tx,y:warp.ty};
+}
+
+export function interiorDoor(map,x,y,session={}){
+ const layer=map.layers.find(l=>/^buildings$/i.test(l.name));if(!layer)return false;
+ const action=String(map.tileProperties(layer,x,y).Action||'').split(/\s+/);if(action[0].toLowerCase()!=='door')return false;
+ if(action.length>1&&!action.slice(1).some(n=>(session.friendship?.[n.toLowerCase()]||0)>=500))return 'locked';
+ map.openDoors??=new Set();map.openDoors.add(x+':'+y);map.openDoors.add(x+':'+(y-1));return true;
 }

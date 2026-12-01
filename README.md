@@ -63,3 +63,6 @@ Schedules locais, caminhos de NPC no mapa atual, animação direcional, mobília
 
 ### V15
 Diálogos usam páginas, retratos e texto localizado; aparências de NPC usam dados e fallback. Prologue apresenta o atlas e falas locais do avô (reconstrução parcial), ônibus no BusStop, interação básica com baús, cama, TV, assentos e luzes, criação de personagem revisada. Não executa código original. Lojas, missões, todas as condições de eventos/diálogos, poses especiais, simulação completa de móveis e cinematografia ainda não são equivalentes. A aparência feminina e opções de criação continuam parciais.
+
+### V16
+Corrige portas com horário/amizade, portas internas, consulta básica Data/Shops, validação de quadros opacos, respostas de diálogo e tokens, interface com atlas MenuTiles, baú em grade, tela cheia no jogo. As regras completas de game state, lojas com consultas complexas, todas as rotas e eventos e validação visual com Content real continuam incompletas.

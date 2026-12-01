@@ -7,7 +7,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,Math.max(0,Math.min(8000,ms||0))));
 export class EventPlayer{
  constructor(engine,el){this.engine=engine;this.el=el;this.active=false;this.unsupported=new Set()}
  async text(name,text){const el=this.el,portrait=el.querySelector('canvas'),e=this.engine;el.hidden=false;el.querySelector('strong').textContent=name;let img=null;const n=e.npcs.find(a=>a.name.toLowerCase()===name.toLowerCase());for(const p of [n?.portrait,'portraits/'+name+'.png'].filter(Boolean))if(name&&e.assets.has(p))try{img=await e.assets.image(p);break}catch{}
- for(const page of speechPages(text,e.session.profile)){el.querySelector('p').textContent=page.text;portrait.hidden=!img;if(img){const c=portrait.getContext('2d');c.clearRect(0,0,64,64);c.imageSmoothingEnabled=false;c.drawImage(img,...portraitRect(img,page.portrait),0,0,64,64)}await new Promise(r=>{el.querySelector('button').onclick=r})}el.hidden=true}
+ for(const page of speechPages(text,e.session.profile,e.session)){el.querySelector('p').textContent=page.text;portrait.hidden=!img;if(img){const c=portrait.getContext('2d');c.clearRect(0,0,64,64);c.imageSmoothingEnabled=false;c.drawImage(img,...portraitRect(img,page.portrait),0,0,64,64)}await new Promise(r=>{el.querySelector('button').onclick=r})}el.hidden=true}
 
  async play(script,mapPath){if(this.active)return false;const e=this.engine,s=e.session,ev=compileEvent(script),old={map:e.map,npcs:e.npcs,x:e.player.x,y:e.player.y,dir:e.player.dir};this.active=true;e.cutscene=true;e.keys.clear();const actors=new Map();
  try{if(mapPath&&mapPath!==e.map.path){e.map=await e.mapFor(mapPath);await e.decorate(e.map)}e.npcs=[];

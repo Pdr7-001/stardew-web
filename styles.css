@@ -35,3 +35,19 @@ body:has(#character:not([hidden])){background:linear-gradient(#68b6ec,#b8ddff 60
 #prologue canvas{width:min(100vw,1050px,130vh);height:auto;image-rendering:pixelated}
 #prologue div{max-width:850px;width:90%;padding:12px;background:#f4dbab;color:#392b1f;border:4px solid #a66e3b}
 #prologue p{white-space:pre-wrap}#objectpanel{position:absolute;top:8%;left:8%;right:8%;z-index:9;background:#f4dbab;color:#392b1f;border:5px double #a66e3b;padding:20px;max-height:80%;overflow:auto}#objectactions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+
+#game{isolation:isolate}#game #world{width:100%;height:auto;max-height:none;object-fit:fill}
+body:has(#game:not([hidden])) header{display:none}body:has(#game:not([hidden])) main{max-width:none;padding:0}
+#game .hud{position:absolute;right:8px;top:8px;z-index:2;padding:9px 12px;border:4px double #94582a;background:#efc47e;color:#63351b;box-shadow:2px 3px #0005;flex-direction:column;align-items:flex-end;gap:0}
+#game .hud #hint,#game .hud #location,#game .hud #playmode{display:none}#game #clock{color:#63351b;font-weight:bold}
+#game #bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);margin:0;padding:5px;background:#ebba72;border:4px double #925628;gap:1px;flex-wrap:nowrap;z-index:3;max-width:98vw}
+#game>.buttons{position:absolute;top:8px;left:8px;z-index:3;gap:4px}#game>.buttons button{font-size:12px;padding:4px 7px}#game #notice{position:absolute;left:12px;bottom:80px;max-width:70%;background:#34291dcc;color:#fff1ce;padding:4px 8px;pointer-events:none}#game #notice:empty{display:none}
+#game:fullscreen{width:100vw;height:100vh;background:#101510;overflow:hidden}#game:fullscreen #world{width:100%;height:100%}
+#game .slot,.slot-grid .slot{width:clamp(26px,5.5vw,64px);height:clamp(26px,5.5vw,64px);padding:0;position:relative;overflow:hidden;border-radius:0}
+#game .slot.skinned{border:0;background:transparent;box-shadow:none}#game .slot .slot-bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#game .slot .item-icon{position:relative;width:80%;height:80%;image-rendering:pixelated}#game .slot span{color:white;text-shadow:1px 1px #523219,-1px 1px #523219;font-size:13px;z-index:1}#game .slot small{position:absolute;top:2px;left:3px;color:#744724;font-size:10px}
+#game .slot.selected{outline:3px solid #bd3024;outline-offset:-3px;z-index:1}
+#objectpanel,#inventory{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;max-width:96%;max-height:90%;border:8px double #9c5c28;background:#f3d29a;box-shadow:0 0 0 100vmax #0007;z-index:10}
+#objectactions.chest-layout{display:block}#objectactions h3{font-size:15px;margin:14px 0 4px}.slot-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px}
+#objectactions.shop-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:52vh;overflow:auto}#objectactions.shop-list button{display:flex;align-items:center;gap:10px;text-align:left}#objectactions.shop-list canvas{width:32px;height:32px;image-rendering:pixelated}
+#dialog,#intro{left:50%;right:auto;transform:translateX(-50%);width:min(92%,920px);bottom:12%;border:7px double #a16a36;background:#ffdfaa;box-shadow:0 4px 0 #855127;color:#5b361b}#choices{display:grid;gap:5px}#choices:empty{display:none}

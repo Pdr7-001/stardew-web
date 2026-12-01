@@ -33,5 +33,5 @@ export function localPlan(assets,locations,map,n,minutes){
  if(recent&&from===dest)start=map.spawn(previous.tile.x,previous.tile.y);
  else if(recent){const entry=map.warps.find(w=>destinationPath(assets,w.name,locations)===from);if(entry)start=map.spawn(entry.x,entry.y)}
  const tile=p=>({x:Math.floor(p.x/map.tw),y:Math.floor(p.y/map.th)});
- return {start,target,route:findPath(map,tile(start),tile(target)),index,endDir:current.dir,dialogue:current.dialogue};
+ const route=findPath(map,tile(start),tile(target));return {start:route.length?start:target,target,route,index,endDir:current.dir,dialogue:current.dialogue};
 }
