@@ -11,8 +11,8 @@ export function drawFarmer(ctx,parts,dir,phase,moving,x,y){
  crop(ctx,body,sx,sy,16,32,0,0);
  // First style, male frame bank; the original texture contains separate clothes.
  crop(ctx,pants,sx,sy,16,32,0,0);
- const shirtY=[0,8,16][row];crop(ctx,shirt,0,shirtY,8,8,4,18);
- const hairY=[0,32,64][row];crop(ctx,hair,16,hairY,16,32,0,0);
+ const shirtY=[0,8,16][row],shirtId=parts.profile?.shirt||0;crop(ctx,shirt,shirtId*8,shirtY,8,8,4,18);
+ const hairId=parts.profile?.hair||0,hairCols=Math.max(1,Math.floor(hair.width/16)),hairY=Math.floor(hairId/hairCols)*96+[0,32,64][row];crop(ctx,hair,hairId%hairCols*16,hairY,16,32,0,0);
  // Separate arms bank on the base sprite.
  if(body.width>=192)crop(ctx,body,sx+96,sy,16,32,0,0);
  ctx.restore();

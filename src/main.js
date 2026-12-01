@@ -1,7 +1,8 @@
+import {farmTypes,newSession,restoreSession} from './session.js';import {presentIntro} from './intro.js';
 import {unpackArchive} from './archive.js';
 import {Assets} from './assets.js';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
-const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
-function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;$('#archive').disabled=working;}
+const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false,session=null;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
+function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;$('#archive').disabled=working;$('#create').disabled=working;}
 function resetImport(){ready=false;saved=null;assets?.dispose();assets=null;inventory=null;$('#maps').replaceChildren();$('#report').textContent='';$('#mode').textContent='Nenhum recurso carregado';controls(false)}
 async function prepare(a,k){
  assets=a;key=k;saved=null;const maps=a.maps();
@@ -14,8 +15,8 @@ async function prepare(a,k){
  if(!maps.length)throw Error('Nenhum mapa encontrado.');
  info('Lendo catálogo de itens…');inventory=new Inventory(a);const count=await inventory.load();
  $('#maps').replaceChildren(...maps.map(p=>{const o=document.createElement('option');o.value=p;o.textContent=p.split('/').pop();return o}));
- $('#maps').value=a.mapPath('Farm')||maps[0];
- try{saved=await load(key)}catch(e){console.warn(e)}
+ $('#maps').value=a.mapPath('Farm')||maps[0];$('#farmtype').replaceChildren(...farmTypes.filter(([id])=>a.mapPath(id)).map(([id,label])=>new Option(label,id)));
+ try{saved=await load(key==='local'?'local-v10':key)}catch(e){console.warn(e)}
  if(k==='local'&&count===0)inventory.error='Catálogo indisponível; é possível testar os mapas separadamente. '+(inventory.error||'Verifique Content/Data.');
  $('#mode').textContent=k==='demo'?'MODO DE TESTE — SEM ASSETS ORIGINAIS':'RECURSOS LOCAIS IMPORTADOS';
  info(`${a.files.size} recursos reconhecidos · ${maps.length} candidatos a mapa · ${count} itens`+(inventory.error?' | Aviso: '+inventory.error:''));
@@ -34,24 +35,25 @@ $('#archive').addEventListener('change',async()=>{
  catch(e){fail(e)}finally{working=false;controls(ready)}
 });
 $('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value='';$('#archive').value='';working=true;controls(false);try{await prepare(await demoAssets(),'demo');$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ready)}if(ready)await start(false)};
-async function start(resume){
+async function start(resume,profile=null){
  if(working||!assets||!ready)return;
  working=true;controls(false);
- const path=resume?saved?.map:(key==='local'?(assets.mapPath('Farm')||$('#maps').value):$('#maps').value);
+ session=resume?restoreSession(saved?.session):newSession(profile||{});const path=resume?saved?.map:(key==='local'?(assets.mapPath(session.profile.layout)||assets.mapPath('Farm')):$('#maps').value);
  const progress=t=>{info(t);$('#loading').textContent=t;$('#loading').hidden=false};
  try{
   if(!path)throw Error('Selecione um mapa.');
   progress('Abrindo '+path+'…');
   await new Promise(requestAnimationFrame);
   inventory.restore(resume?saved?.inventory:null);
-  if(!resume)for(const id of (key==='demo'?['1','2']:['472']))inventory.add(id,key==='demo'?5:15);
-  dialogue=new Dialogue(assets,$('#dialog'));
-  engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden);
+  if(!resume&&key==='demo')for(const id of ['1','2'])inventory.add(id,5);
+  dialogue=new Dialogue(assets,$('#dialog'),session);
+  engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden||!$('#intro').hidden);
   sound=new Sound(assets);$('#inventory').hidden=true;
-  await engine.start(path,resume?saved:null,{strict:key==='local',progress});
+  await engine.start(path,resume?saved:null,{strict:key==='local',progress,session,inventory});
   inventory.draw($('#bar'));
-  $('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
+  $('#setup').hidden=true;$('#character').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
   $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'';window.scrollTo(0,0);
+  if(key==='local'&&!resume){if(!$('#skipintro').checked)await presentIntro(assets,session,$('#intro'));else session.introSeen=true;await save('local-v10',{...engine.snapshot(),session,inventory:inventory.slots});saved=await load('local-v10')}
   notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
   engine?.stop();sound?.close();
@@ -60,9 +62,9 @@ async function start(resume){
  }finally{working=false;$('#loading').hidden=true;controls(ready)}
 }
 
-$('#start').onclick=()=>start(false);$('#resume').onclick=()=>start(true);async function persist(){if(!engine?.running)return;await save(key,{...engine.snapshot(),inventory:inventory.slots});saved=await load(key);notice('Progresso salvo neste navegador')}
+$('#start').onclick=()=>{if(key==='demo'){start(false);return}$('#character').hidden=false;$('#setup').hidden=true};$('#backcreate').onclick=()=>{$('#character').hidden=true;$('#setup').hidden=false};$('#createform').onsubmit=e=>{e.preventDefault();$('#setup').hidden=false;$('#character').hidden=true;start(false,{name:$('#playername').value,farm:$('#farmname').value,favorite:$('#favorite').value,layout:$('#farmtype').value,hair:$('#hair').value,shirt:$('#shirt').value})};$('#resume').onclick=()=>start(true);async function persist(){if(!engine?.running)return;const slot=key==='local'?'local-v10':key;await save(slot,{...engine.snapshot(),session,inventory:inventory.slots});saved=await load(slot);notice('Progresso salvo neste navegador')}
 $('#save').onclick=()=>persist().catch(fail);$('#menu').onclick=async()=>{if(working)return;working=true;try{await persist()}catch(e){fail(e)}finally{engine?.stop();sound?.close();$('#game').hidden=true;$('#menu').hidden=true;$('#setup').hidden=false;working=false;controls(true)}};
 function bag(){if(!engine?.running)return;dialogue.close();$('#inventory').hidden=!$('#inventory').hidden;engine.keys.clear();if(!$('#inventory').hidden)renderBag()}
 function renderBag(){const c=$('#contents');c.replaceChildren();for(const s of inventory.slots.filter(Boolean)){const p=document.createElement('p');p.textContent=inventory.items.get(s.id).name+' × '+s.count;c.append(p)}if(!c.children.length)c.textContent='Inventário vazio';const query=$('#search').value.toLowerCase();$('#catalog').replaceChildren(...[...inventory.items.values()].filter(i=>String(i.name).toLowerCase().includes(query)).slice(0,60).map(i=>{const b=document.createElement('button');const icon=document.createElement('canvas');icon.width=icon.height=32;const label=document.createElement('span');label.textContent=i.name;b.append(icon,label);inventory.icon(icon,i).catch(console.warn);b.title=i.description||i.name;b.onclick=()=>{if(!inventory.add(i.id))notice('Inventário cheio');inventory.draw($('#bar'));renderBag()};return b}))}
 $('#bag').onclick=bag;$('#closebag').onclick=bag;$('#search').oninput=renderBag;$('#sound').onclick=()=>sound?.toggle().then(notice).catch(fail);const interact=()=>engine?.interact().catch(fail);$('#interact').onclick=interact;
-const moving=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright'];window.addEventListener('keydown',e=>{if(!engine?.running||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)&&e.target.closest('#inventory'))return;const k=e.key.toLowerCase();if(moving.includes(k)){e.preventDefault();engine.keys.add(k)}if(k==='e'&&!e.repeat){e.preventDefault();interact()}if(k==='escape'){dialogue.close();$('#inventory').hidden=true;engine.keys.clear()}});window.addEventListener('keyup',e=>engine?.keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>engine?.keys.clear());document.addEventListener('visibilitychange',()=>engine?.keys.clear());for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);engine?.keys.add(b.dataset.key)};for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,()=>engine?.keys.delete(b.dataset.key))}function hud(){if(engine?.running)$('#location').textContent=engine.map.path.split('/').pop().replace(/\.(tmx|tbin|xnb)$/,'');requestAnimationFrame(hud)}requestAnimationFrame(hud);
+const moving=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright'];window.addEventListener('keydown',e=>{if(!engine?.running||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)&&e.target.closest('#inventory'))return;const k=e.key.toLowerCase();if(moving.includes(k)){e.preventDefault();engine.keys.add(k)}if(k==='e'&&!e.repeat){e.preventDefault();interact()}if(k==='escape'){dialogue.close();$('#inventory').hidden=true;engine.keys.clear()}});window.addEventListener('keyup',e=>engine?.keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>engine?.keys.clear());document.addEventListener('visibilitychange',()=>engine?.keys.clear());for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);engine?.keys.add(b.dataset.key)};for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,()=>engine?.keys.delete(b.dataset.key))}function hud(){if(engine?.running){$('#location').textContent=engine.map.path.split('/').pop().replace(/\.(tmx|tbin|xnb)$/,'');if(session){const min=session.minutes;$('#clock').textContent=({spring:'Primavera',summer:'Verão',fall:'Outono',winter:'Inverno'})[session.season]+' '+session.day+' · '+String(Math.floor(min/60)%24).padStart(2,'0')+':'+String(min%60).padStart(2,'0')+' · '+session.money+'g'}}requestAnimationFrame(hud)}requestAnimationFrame(hud);

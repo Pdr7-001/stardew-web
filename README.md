@@ -48,3 +48,6 @@ Não implementa todos os formatos XNB ou modelos personalizados; StardewXnbHack 
 
 ### Importação compactada (V8)
 Selecione um RAR, ZIP ou 7Z local sem senha no menu. O worker WebAssembly lê e descompacta os recursos sem enviar o jogo ao servidor. A extração integral pode exigir bastante RAM, principalmente em arquivos grandes; se falhar, compacte somente Content. Limites: 768 MiB de entrada, 1,5 GiB descompactado. Não executa DLL/EXE. A opção de pasta continua disponível.
+
+### V10: estado inicial de partida
+Novo jogo cria perfil, tipo de fazenda, calendário, dinheiro, eventos vistos, encontros e terreno persistente. A camada Paths gera entidades com sprites importados. A introdução lê os comandos de texto do evento de chegada quando presente; a cena cinematográfica hardcoded do avô e a execução completa dos eventos ainda não foram implementadas. O save V10 usa um slot separado dos protótipos anteriores. As escolhas de roupa são aproximadas. Móveis, ferramentas, agricultura, cronograma dos NPCs e regras completas continuam pendentes.

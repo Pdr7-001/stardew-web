@@ -7,3 +7,5 @@ body:has(#game:not([hidden])) main{padding:8px 12px;max-width:1100px}body:has(#g
 #world{image-rendering:pixelated;image-rendering:crisp-edges}#dialog,#inventory{border-color:#a56532;box-shadow:inset 0 0 0 3px #e1ae65,0 4px 12px #0006}#bar .slot{border-radius:3px;background:#f6d79a;border:2px solid #976038;box-shadow:inset 0 0 0 2px #eab86e}#bar .selected{outline:2px solid #f5d56e;outline-offset:-2px}
 
 body:has(#game:not([hidden])) main{max-width:1240px;padding:4px 10px}body:has(#game:not([hidden])) #world{max-height:calc(100dvh - 170px)}#playmode:empty{display:none}#game .hud{padding:3px 0}#game .slot{width:44px;height:44px}#notice{font-size:12px}
+
+#character,#intro{background:#f4dbab;color:#392b1f;border:4px solid #a66e3b;border-radius:12px;padding:20px}.creation{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 20px}.inlinecheck{display:flex;align-items:center;gap:8px}.inlinecheck input{width:auto;margin:0}#intro{position:absolute;left:5%;right:5%;bottom:12%;z-index:5;display:flex;gap:16px}#intro canvas{width:96px;height:96px;image-rendering:pixelated}#clock{color:#f5d290;font-size:14px}
