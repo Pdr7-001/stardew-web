@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {titleRects,blit} from '../src/title.js';
+test('title atlas crop is bounded and preserves dimensions',()=>{const calls=[],ctx={drawImage(...args){calls.push(args)}},img={width:512,height:700};assert.equal(blit(ctx,img,titleRects.logo,0,0),true);assert.deepEqual(calls[0].slice(1),[0,0,400,187,0,0,400,187]);assert.equal(blit(ctx,{width:10,height:10},titleRects.new,0,0),false)});

@@ -1,9 +1,10 @@
+import {TitleScreen} from './title.js';
 import {farmTypes,newSession,restoreSession} from './session.js';import {presentIntro} from './intro.js';
 import {unpackArchive} from './archive.js';
 import {Assets} from './assets.js';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
-const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false,session=null;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
-function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;$('#archive').disabled=working;$('#create').disabled=working;}
-function resetImport(){ready=false;saved=null;assets?.dispose();assets=null;inventory=null;$('#maps').replaceChildren();$('#report').textContent='';$('#mode').textContent='Nenhum recurso carregado';controls(false)}
+const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false,session=null;const title=new TitleScreen($('#titlescreen'));const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
+function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled;$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;$('#archive').disabled=working;$('#create').disabled=working;}
+function resetImport(){title.hide();$('#loadpanel').hidden=true;ready=false;saved=null;assets?.dispose();assets=null;inventory=null;$('#maps').replaceChildren();$('#report').textContent='';$('#mode').textContent='Nenhum recurso carregado';controls(false)}
 async function prepare(a,k){
  assets=a;key=k;saved=null;const maps=a.maps();
  if(k==='local'){
@@ -20,7 +21,7 @@ async function prepare(a,k){
  if(k==='local'&&count===0)inventory.error='Catálogo indisponível; é possível testar os mapas separadamente. '+(inventory.error||'Verifique Content/Data.');
  $('#mode').textContent=k==='demo'?'MODO DE TESTE — SEM ASSETS ORIGINAIS':'RECURSOS LOCAIS IMPORTADOS';
  info(`${a.files.size} recursos reconhecidos · ${maps.length} candidatos a mapa · ${count} itens`+(inventory.error?' | Aviso: '+inventory.error:''));
- ready=true;
+ if(k==='local'){info('Montando menu original…');await title.load(a);$('#setup').hidden=true;title.show();refreshSaveCard()}ready=true;
 }
 async function importSelected(){
  if(working)return;const files=Array.from($('#folder').files||[]);$('#archive').value='';resetImport();if(!files.length){info('Selecione uma pasta primeiro.');return}
@@ -51,19 +52,31 @@ async function start(resume,profile=null){
   sound=new Sound(assets);$('#inventory').hidden=true;
   await engine.start(path,resume?saved:null,{strict:key==='local',progress,session,inventory});
   inventory.draw($('#bar'));
-  $('#setup').hidden=true;$('#character').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
+  title.hide();$('#loadpanel').hidden=true;$('#setup').hidden=true;$('#character').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
   $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'';window.scrollTo(0,0);
   if(key==='local'&&!resume){if(!$('#skipintro').checked)await presentIntro(assets,session,$('#intro'));else session.introSeen=true;await save('local-v10',{...engine.snapshot(),session,inventory:inventory.slots});saved=await load('local-v10')}
   notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
-  engine?.stop();sound?.close();
+  engine?.stop();sound?.close();$('#game').hidden=true;$('#setup').hidden=false;title.hide();
   info('Não foi possível iniciar '+path+': '+(e.message||e));
   console.error(e);
  }finally{working=false;$('#loading').hidden=true;controls(ready)}
 }
 
-$('#start').onclick=()=>{if(key==='demo'){start(false);return}$('#character').hidden=false;$('#setup').hidden=true};$('#backcreate').onclick=()=>{$('#character').hidden=true;$('#setup').hidden=false};$('#createform').onsubmit=e=>{e.preventDefault();$('#setup').hidden=false;$('#character').hidden=true;start(false,{name:$('#playername').value,farm:$('#farmname').value,favorite:$('#favorite').value,layout:$('#farmtype').value,hair:$('#hair').value,shirt:$('#shirt').value})};$('#resume').onclick=()=>start(true);async function persist(){if(!engine?.running)return;const slot=key==='local'?'local-v10':key;await save(slot,{...engine.snapshot(),session,inventory:inventory.slots});saved=await load(slot);notice('Progresso salvo neste navegador')}
-$('#save').onclick=()=>persist().catch(fail);$('#menu').onclick=async()=>{if(working)return;working=true;try{await persist()}catch(e){fail(e)}finally{engine?.stop();sound?.close();$('#game').hidden=true;$('#menu').hidden=true;$('#setup').hidden=false;working=false;controls(true)}};
+function refreshSaveCard(){const p=saved?.session?.profile;$('#savecard').textContent=p?p.name+' · Fazenda '+p.farm+' · Dia '+saved.session.day+' · '+saved.session.money+'g':'Nenhuma partida salva neste navegador.';$('#openSave').disabled=!saved||!assets?.has(saved.map)}
+function preview(){title.preview($('#charpreview'),{hair:Number($('#hair').value),shirt:Number($('#shirt').value)})}
+$('#hair').oninput=preview;$('#shirt').oninput=preview;
+$('#start').onclick=()=>{if(key==='demo'){start(false);return}title.hide();$('#setup').hidden=true;$('#character').hidden=false;preview()};
+$('#backcreate').onclick=()=>{$('#character').hidden=true;title.show()};
+$('#createform').onsubmit=e=>{e.preventDefault();$('#setup').hidden=false;$('#character').hidden=true;start(false,{name:$('#playername').value,farm:$('#farmname').value,favorite:$('#favorite').value,layout:$('#farmtype').value,hair:$('#hair').value,shirt:$('#shirt').value})};
+$('#resume').onclick=()=>{refreshSaveCard();$('#loadpanel').hidden=false};
+$('#backload').onclick=()=>{$('#loadpanel').hidden=true};
+$('#openSave').onclick=()=>{$('#loadpanel').hidden=true;title.hide();$('#setup').hidden=false;start(true)};
+$('#titleexit').onclick=()=>{title.hide();$('#loadpanel').hidden=true;$('#setup').hidden=false};
+$('#titlecoop').onclick=()=>{$('#titlemessage').textContent='Multijogador ainda não disponível neste motor.'};
+$('#titlefull').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('#titlemessage').textContent=e.message}};
+async function persist(){if(!engine?.running)return;const slot=key==='local'?'local-v10':key;await save(slot,{...engine.snapshot(),session,inventory:inventory.slots});saved=await load(slot);notice('Progresso salvo neste navegador')}
+$('#save').onclick=()=>persist().catch(fail);$('#menu').onclick=async()=>{if(working)return;working=true;try{await persist()}catch(e){fail(e)}finally{engine?.stop();sound?.close();$('#game').hidden=true;$('#menu').hidden=true;if(key==='local'){title.show();refreshSaveCard();$('#setup').hidden=true}else $('#setup').hidden=false;working=false;controls(true)}};
 function bag(){if(!engine?.running)return;dialogue.close();$('#inventory').hidden=!$('#inventory').hidden;engine.keys.clear();if(!$('#inventory').hidden)renderBag()}
 function renderBag(){const c=$('#contents');c.replaceChildren();for(const s of inventory.slots.filter(Boolean)){const p=document.createElement('p');p.textContent=inventory.items.get(s.id).name+' × '+s.count;c.append(p)}if(!c.children.length)c.textContent='Inventário vazio';const query=$('#search').value.toLowerCase();$('#catalog').replaceChildren(...[...inventory.items.values()].filter(i=>String(i.name).toLowerCase().includes(query)).slice(0,60).map(i=>{const b=document.createElement('button');const icon=document.createElement('canvas');icon.width=icon.height=32;const label=document.createElement('span');label.textContent=i.name;b.append(icon,label);inventory.icon(icon,i).catch(console.warn);b.title=i.description||i.name;b.onclick=()=>{if(!inventory.add(i.id))notice('Inventário cheio');inventory.draw($('#bar'));renderBag()};return b}))}
 $('#bag').onclick=bag;$('#closebag').onclick=bag;$('#search').oninput=renderBag;$('#sound').onclick=()=>sound?.toggle().then(notice).catch(fail);const interact=()=>engine?.interact().catch(fail);$('#interact').onclick=interact;

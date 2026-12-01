@@ -51,3 +51,6 @@ Selecione um RAR, ZIP ou 7Z local sem senha no menu. O worker WebAssembly lê e 
 
 ### V10: estado inicial de partida
 Novo jogo cria perfil, tipo de fazenda, calendário, dinheiro, eventos vistos, encontros e terreno persistente. A camada Paths gera entidades com sprites importados. A introdução lê os comandos de texto do evento de chegada quando presente; a cena cinematográfica hardcoded do avô e a execução completa dos eventos ainda não foram implementadas. O save V10 usa um slot separado dos protótipos anteriores. As escolhas de roupa são aproximadas. Móveis, ferramentas, agricultura, cronograma dos NPCs e regras completas continuam pendentes.
+
+### V11: menu de título
+A importação abre uma tela de título com a placa, botões, paisagem e nuvens recortados dos XNB locais Minigames/TitleButtons, Minigames/Clouds e LooseSprites/Cursors. Novo jogo e carregar save são funcionais; cooperativo ainda indisponível; sair retorna à seleção de recursos. Não é execução do binário original. A criação de personagem usa prévia de sprites e mantém as limitações da V10.
