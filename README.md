@@ -57,3 +57,6 @@ A importação abre uma tela de título com a placa, botões, paisagem e nuvens 
 
 ### V12
 A fazenda monta primeiro as construções, incluindo uma alternativa com os sprites locais para quando Data/Buildings não decodifica. Depois são gerados os marcadores de terreno, com áreas de entrada reservadas. A estufa usa a variante danificada quando o atlas conhecido está presente. O slot V12 é separado para não reaproveitar geração antiga. Não é reprodução integral do algoritmo original; construções especiais e variantes ainda dependem dos dados importados.
+
+### V14
+Schedules locais, caminhos de NPC no mapa atual, animação direcional, mobília por propriedades e Data/Furniture (fallback farmhouse), e interpretador parcial de eventos. Ainda não há cálculo completo de trajeto entre todos os mapas, condições de amizade, animações especiais e todos os comandos cinematográficos. Não inclui recursos proprietários. Saves V12 preservados.

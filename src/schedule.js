@@ -1,0 +1,37 @@
+import {direction} from './actors.js';
+import {destinationPath} from './world.js';
+export function chooseSchedule(data,s,depth=0,key=null){
+ if(depth>6||!data)return '';
+ const day=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][((s.day||1)-1)%7],season=s.season||'spring';
+ const keys=key?[key]:[season+'_'+s.day,String(s.day),season+'_'+day,day,season,'default','spring'];
+ for(const k of keys){const v=data[k];if(typeof v!=='string')continue;const goto=/^GOTO\s+(\S+)$/i.exec(v.trim());if(goto){const result=chooseSchedule(data,s,depth+1,goto[1]);if(result)return result;continue}if(/^(MAIL|NOT|GOTO)\b/i.test(v))continue;return v}return '';
+}
+export function parseSchedule(text,home){
+ let location=home.location;const points=[{time:0,location,tile:home.tile,dir:home.dir}];
+ for(const segment of String(text).split('/')){const a=segment.trim().match(/"[^"]*"|\S+/g)||[],t=/^(a)?(\d{1,4})$/i.exec(a.shift()||'');if(!t)continue;const h=Number(t[2]);if(h%100>=60)continue;const time=Math.floor(h/100)*60+h%100;if(a[0]==='bed'){points.push({time,location:home.location,tile:home.tile,dir:home.dir});continue}
+ if(!/^-?\d+$/.test(a[0]||''))location=a.shift()||location;const x=Number(a.shift()),y=Number(a.shift());if(!Number.isInteger(x)||!Number.isInteger(y))continue;const d=/^[0-3]$/.test(a[0]||'')?direction(Number(a.shift())):2;points.push({time,location,tile:{x,y},dir:d,arrive:!!t[1],animation:a[0]?.startsWith('"')?null:a[0]||null,dialogue:a.find(x=>x.startsWith('"'))?.slice(1,-1)});
+ }return points.sort((a,b)=>a.time-b.time);
+}
+export function findPath(map,start,end,limit=20000){
+ const k=(x,y)=>y*map.w+x, valid=(x,y)=>x>=0&&y>=0&&x<map.w&&y<map.h;
+ if(!valid(start.x,start.y)||!valid(end.x,end.y))return [];
+ const first=k(start.x,start.y),last=k(end.x,end.y),prev=new Map([[first,-1]]),queue=[first];
+ for(let i=0;i<queue.length&&i<limit;i++){const n=queue[i];if(n===last){const out=[];let at=n;while(at!==first){out.push({x:at%map.w,y:Math.floor(at/map.w)});at=prev.get(at)}return out.reverse()}
+ const x=n%map.w,y=Math.floor(n/map.w);
+ for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const X=x+dx,Y=y+dy,z=k(X,Y);if(!valid(X,Y)||prev.has(z)||map.blocked((X+.5)*map.tw,(Y+.5)*map.th))continue;prev.set(z,n);queue.push(z)}
+ }return [];
+}
+export function scheduledPosition(points,minutes){let i=0;while(i+1<points.length&&points[i+1].time<=minutes)i++;return {current:points[i],previous:points[Math.max(0,i-1)],index:i}}
+export function npcFrame(a,time){const row=[0,1,3,2][a.dir]??0,frame=a.moving?Math.floor(time/150)%4:0;return {sx:frame*a.w,sy:row*a.h}}
+export function advanceNPC(a,dt,map){if(!a.route?.length){a.moving=false;return}const n=a.route[0],x=(n.x+.5)*map.tw,y=(n.y+.5)*map.th,dx=x-a.x,dy=y-a.y,d=Math.hypot(dx,dy),step=40*dt;a.moving=true;a.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:2):(dy>0?0:3);if(d<=step){a.x=x;a.y=y;a.route.shift();if(!a.route.length){a.moving=false;a.dir=a.endDir??a.dir}}else{a.x+=dx/d*step;a.y+=dy/d*step}}
+export async function loadSchedules(assets,homes,session){return Promise.all(homes.map(async h=>{let data={};const p='characters/schedules/'+h.name+'.json';if(assets.has(p))try{data=await assets.json(p)}catch(e){console.warn(p,e)}return {...h,points:parseSchedule(chooseSchedule(data,session),h)}}))}
+export function localPlan(assets,locations,map,n,minutes){
+ const {current,previous,index}=scheduledPosition(n.points,minutes),dest=destinationPath(assets,current.location,locations),from=destinationPath(assets,previous.location,locations);
+ if(dest!==map.path)return null;
+ const target=map.spawn(current.tile.x,current.tile.y),recent=index>0&&minutes-current.time<20;
+ let start=target;
+ if(recent&&from===dest)start=map.spawn(previous.tile.x,previous.tile.y);
+ else if(recent){const entry=map.warps.find(w=>destinationPath(assets,w.name,locations)===from);if(entry)start=map.spawn(entry.x,entry.y)}
+ const tile=p=>({x:Math.floor(p.x/map.tw),y:Math.floor(p.y/map.th)});
+ return {start,target,route:findPath(map,tile(start),tile(target)),index,endDir:current.dir,dialogue:current.dialogue};
+}

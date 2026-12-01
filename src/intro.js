@@ -12,12 +12,13 @@ export async function loadIntro(assets){
  for(const p of ['data/events/busstop.pt-br.json','data/events/busstop.json','data/events/farm.pt-br.json','data/events/farm.json']){
  if(!assets.has(p))continue;
  try{const data=await assets.json(p),entry=Object.entries(data).find(([k])=>k.split('/')[0]==='60367');
- if(entry&&typeof entry[1]==='string'){const lines=introLines(entry[1]);if(lines.length)return {id:'60367',lines}}}catch(e){console.warn(e)}
+ if(entry&&typeof entry[1]==='string'){const lines=introLines(entry[1]);if(lines.length)return {id:'60367',lines,script:entry[1],map:assets.mapPath(p.includes('busstop')?'BusStop':'Farm')}}}catch(e){console.warn(e)}
  }return null;
 }
-export async function presentIntro(assets,session,el){
+export async function presentIntro(assets,session,el,player=null){
  if(session.introSeen)return;
  const script=await loadIntro(assets);if(!script){session.introSeen=true;return}
+ if(player&&script.script){if(await player.play(script.script,script.map)){session.introSeen=true;session.seenEvents.push(script.id);return}}
  const name=el.querySelector('strong'),text=el.querySelector('p'),next=el.querySelector('button'),portrait=el.querySelector('canvas');
  el.hidden=false;let i=0;
  await new Promise(resolve=>{

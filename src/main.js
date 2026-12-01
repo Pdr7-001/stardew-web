@@ -1,3 +1,4 @@
+import {EventPlayer} from './events.js';
 import {TitleScreen} from './title.js';
 import {farmTypes,newSession,restoreSession} from './session.js';import {presentIntro} from './intro.js';
 import {unpackArchive} from './archive.js';
@@ -51,10 +52,10 @@ async function start(resume,profile=null){
   engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden||!$('#intro').hidden);
   sound=new Sound(assets);$('#inventory').hidden=true;
   await engine.start(path,resume?saved:null,{strict:key==='local',progress,session,inventory});
-  inventory.draw($('#bar'));
+  engine.events=new EventPlayer(engine,$('#intro'));inventory.draw($('#bar'));
   title.hide();$('#loadpanel').hidden=true;$('#setup').hidden=true;$('#character').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
   $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'';window.scrollTo(0,0);
-  if(key==='local'&&!resume){if(!$('#skipintro').checked)await presentIntro(assets,session,$('#intro'));else session.introSeen=true;await save('local-v12',{...engine.snapshot(),session,inventory:inventory.slots});saved=await load('local-v12')}
+  if(key==='local'&&!resume){if(!$('#skipintro').checked)await presentIntro(assets,session,$('#intro'),engine.events);else session.introSeen=true;await save('local-v12',{...engine.snapshot(),session,inventory:inventory.slots});saved=await load('local-v12')}
   notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+(engine.map.structures?.length||0)+' construções · '+(engine.map.terrain?.length||0)+' elementos · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
   engine?.stop();sound?.close();$('#game').hidden=true;$('#setup').hidden=false;title.hide();
