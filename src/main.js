@@ -6,7 +6,7 @@ async function prepare(a,k){
  assets=a;key=k;saved=null;const maps=a.maps();
  if(k==='local'){
   const s=a.summary();$('#report').textContent=`Selecionados: ${s.selected} | Recursos reconhecidos: ${s.accepted} | Ignorados: ${s.ignored}\nXNB: ${s.xnb} | Candidatos a mapa: ${s.maps} | Sprites de NPC: ${s.characters} | Diálogos: ${s.dialogues} | Retratos: ${s.portraits}`;
-  const checks=await a.diagnostics(['data/objects.xnb','data/bigcraftables.xnb','maps/farm.xnb','characters/farmer/farmer_base.xnb','maps/springobjects.xnb']);$('#report').textContent+='\n\nVerificação de arquivos (local):\n'+checks.join('\n');
+  try{const checks=await a.diagnostics(['data/objects.xnb','data/bigcraftables.xnb','maps/farm.xnb','characters/farmer/farmer_base.xnb','maps/springobjects.xnb']);$('#report').textContent+='\n\nVerificação de arquivos (local):\n'+checks.join('\n')}catch(e){$('#report').textContent+='\nFalha no diagnóstico: '+e.message;console.error(e)}
   if(!maps.length)throw Error(s.accepted===0?'Não há recursos do jogo nessa seleção. Procure a pasta Content com Maps, Characters e Data. Arquivos DLL/EXE não contêm os mapas necessários.':'Recursos encontrados, mas nenhum mapa. Verifique se a pasta Content/Maps foi copiada.');
  }
  if(!maps.length)throw Error('Nenhum mapa encontrado.');

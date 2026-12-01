@@ -24,10 +24,8 @@ jobs:
       - run: npm test
       - uses: actions/configure-pages@v5
       - run: |
-          mkdir -p dist/src
-          cp index.html styles.css dist/
-          cp src/*.js dist/src/
-          bash scripts/vendor.sh dist/vendor
+          bash scripts/build.sh dist v6
+          node scripts/check-build.mjs dist/v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
