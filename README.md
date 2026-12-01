@@ -4,7 +4,7 @@ Protótipo de exploração 2D para usar recursos de uma instalação legítima d
 
 ## Rodar
 
-Requisitos: Python 3 e navegador moderno. Node 22 para testes; Git e GitHub CLI para publicar. Não precisa de npm install.
+Requisitos: Python 3 e navegador moderno. Node 22 para testes; Git e GitHub CLI para publicar. Não precisa de npm install. O servidor local usa curl para preparar a biblioteca XNB de código aberto.
 
 ```sh
 bash scripts/serve.sh
@@ -14,9 +14,11 @@ Abra http://127.0.0.1:8080 e clique em Demonstração para testar sem instalar o
 
 ## Recursos locais do jogo
 
+**Importação direta (experimental):** selecione a pasta `Content` com XNB no site. O decodificador local xnb.js (LGPL-3.0-or-later) é obtido de um commit fixo na preparação do site, não em tempo de jogo. O leitor TBIN10 interpreta mapas e camadas. Alguns arquivos de dados modernos podem não ser suportados; a lista de candidatos XNB também inclui texturas. Escolha Farm/Town. Se houver erro, use a alternativa abaixo.
+
 1. Instale SMAPI e StardewXnbHack compatíveis com a sua instalação, conforme https://github.com/Pathoschild/StardewXnbHack e https://smapi.io/.
 2. Execute `bash scripts/extract.sh "/caminho/da/instalacao"`. O extrator original roda localmente e gera `Content (unpacked)`. O script não copia os recursos para o repositório. Se estiver no Chromebook, pode copiar a pasta extraída de seu próprio PC via armazenamento local.
-3. No site, importe `Content (unpacked)`. Selecione um mapa TMX e jogue. A pasta original com XNB bruto não é interpretada pelo navegador. O extrator usa um runtime do jogo para formatos personalizados.
+3. No site, importe `Content (unpacked)`. Selecione um mapa TMX e jogue. A pasta original também pode ser importada diretamente pelo leitor experimental. O extrator usa um runtime do jogo para formatos personalizados.
 
 ## Arquitetura
 
@@ -28,7 +30,7 @@ Abra http://127.0.0.1:8080 e clique em Demonstração para testar sem instalar o
 - `demo.js`: gera assets próprios em memória para testes.
 - `main.js`: interface e controles.
 
-PNG originais são decodificados pelo navegador, sem filtros de suavização. Arquivos não são enviados ao servidor; não há endpoint de upload, biblioteca externa de runtime ou telemetria. Scripts não servem a pasta do jogo. O gitignore usa lista de permissões; não force o commit de assets. O workflow copia somente código conhecido. Os saves são por origem/dispositivo e a pasta precisa ser reimportada em cada sessão. A demo tem save separado.
+PNG originais são decodificados pelo navegador, sem filtros de suavização. Arquivos não são enviados ao servidor; não há endpoint de upload, chamada externa de runtime ou telemetria. Scripts não servem a pasta do jogo. O gitignore usa lista de permissões; não force o commit de assets. O workflow copia somente código conhecido. Os saves são por origem/dispositivo e a pasta precisa ser reimportada em cada sessão. A demo tem save separado.
 
 ## GitHub Pages
 
@@ -42,4 +44,4 @@ Para criar outro repositório em outra conta, o script `bash scripts/publish.sh`
 
 ## Limites reais
 
-Não implementa o parser XNB no navegador (usa StardewXnbHack + SMAPI), a lógica proprietária, agricultura, quests, eventos, agenda dos NPCs, casamento, combate, relógio, multiplayer, todos os tipos de mapas/portas, shaders ou saves oficiais. NPCs são posicionados experimentalmente perto da entrada, não segundo as agendas originais. O desenho do fazendeiro é aproximado e não compõe roupas/cabelo. A interface de diálogo não é a original; comandos condicionais não são interpretados. As strings embutidas de localização podem aparecer sem resolução. Catálogo é experimental, não uma economia fiel. Áudio XACT não é decodificado: só arquivos WAV/OGG/MP3/M4A que o usuário já tenha preparado. Nem todas as propriedades xTile têm equivalente. O nome Stardew Valley é usado apenas para indicar compatibilidade pretendida.
+Não implementa todos os formatos XNB ou modelos personalizados; StardewXnbHack + SMAPI é alternativa. Não implementa a lógica proprietária, agricultura, quests, eventos, agenda dos NPCs, casamento, combate, relógio, multiplayer, todos os tipos de mapas/portas, shaders ou saves oficiais. NPCs são posicionados experimentalmente perto da entrada, não segundo as agendas originais. O desenho do fazendeiro é aproximado e não compõe roupas/cabelo. A interface de diálogo não é a original; comandos condicionais não são interpretados. As strings embutidas de localização podem aparecer sem resolução. Catálogo é experimental, não uma economia fiel. Áudio XACT não é decodificado: só arquivos WAV/OGG/MP3/M4A que o usuário já tenha preparado. Nem todas as propriedades xTile têm equivalente. O nome Stardew Valley é usado apenas para indicar compatibilidade pretendida.

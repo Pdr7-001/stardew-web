@@ -27,6 +27,7 @@ jobs:
           mkdir -p dist/src
           cp index.html styles.css dist/
           cp src/*.js dist/src/
+          bash scripts/vendor.sh dist/vendor
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

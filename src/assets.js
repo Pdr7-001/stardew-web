@@ -1,16 +1,19 @@
+import {decodeXnb} from './xnb.js';
 export const norm=p=>p.replaceAll('\\','/').replace(/^\.?\//,'').toLowerCase();
 export function relative(base,source){const parts=base.split('/').slice(0,-1);for(const s of source.replaceAll('\\','/').split('/')){if(s==='..')parts.pop();else if(s&&s!=='.')parts.push(s)}return parts.join('/')}
 export class Assets{
- constructor(files=[]){this.files=new Map();this.images=new Map();for(const f of files){const p=f.webkitRelativePath||f.name;this.files.set(norm(p.includes('/')?p.split('/').slice(1).join('/'):p),f)}}
+ constructor(files=[]){this.files=new Map();this.images=new Map();this.decoded=new Map();for(const f of files){const p=f.webkitRelativePath||f.name;let parts=p.split('/');if(parts.length>1)parts.shift();const content=parts.findIndex(x=>/^content( \(unpacked\))?$/i.test(x));if(content>=0)parts=parts.slice(content+1);this.files.set(norm(parts.join('/')),f)}}
  add(path,file){this.files.set(norm(path),file)}
- keys(prefix='',ext=''){return [...this.files.keys()].filter(p=>p.startsWith(norm(prefix))&&p.endsWith(ext)).sort()}
- resolve(p){const k=norm(p);if(this.files.has(k))return k;const matches=this.keys().filter(x=>x.endsWith('/'+k));return matches.length===1?matches[0]:null}
+ keys(prefix='',ext=''){const p=norm(prefix),all=new Set(this.files.keys());if(ext==='.json'||ext==='.png')for(const k of this.files.keys())if(k.endsWith('.xnb'))all.add(k.slice(0,-4)+ext);return [...all].filter(k=>k.startsWith(p)&&k.endsWith(ext)).sort()}
+ resolve(p){const k=norm(p);if(this.files.has(k))return k;const matches=[...this.files.keys()].filter(x=>x.endsWith('/'+k));if(matches.length===1)return matches[0];if(/\.(png|json|tbin)$/.test(k)){const x=k.replace(/\.[^.]+$/,'.xnb');if(this.files.has(x))return x;const a=[...this.files.keys()].filter(y=>y.endsWith('/'+x));if(a.length===1)return a[0]}return null}
  has(p){return !!this.resolve(p)}
  file(p){const k=this.resolve(p);if(!k)throw Error('Arquivo ausente: '+p);return this.files.get(k)}
+ async unpack(p){const k=this.resolve(p);if(!k||!k.endsWith('.xnb'))throw Error('XNB ausente: '+p);if(!this.decoded.has(k))this.decoded.set(k,decodeXnb(this.files.get(k)).catch(e=>{this.decoded.delete(k);throw Error(k+': '+e.message)}));return this.decoded.get(k)}
  async text(p){return this.file(p).text()}
- async json(p){const obj=JSON.parse(await this.text(p));return obj&&typeof obj==='object'&&'header'in obj&&'content'in obj?obj.content:obj}
- async image(p){const k=this.resolve(p);if(!k)throw Error('Textura ausente: '+p);if(!this.images.has(k))this.images.set(k,createImageBitmap(this.file(k)).catch(e=>{this.images.delete(k);throw e}));return this.images.get(k)}
- texture(source,base='maps/map.tmx'){const name=source.replaceAll('\\','/').split('/').pop().replace(/\.(xnb|png)$/i,'')+'.png';return [relative(base,source),relative(base,name),'maps/'+name,'tilesheets/'+name,name].find(p=>this.has(p))}
- mapPath(name){return this.keys('maps/','.tmx').find(p=>p.split('/').pop()===norm(name).replace(/\.tmx$/,'')+'.tmx')}
- dispose(){for(const p of this.images.values())p.then(i=>i.close()).catch(()=>{});this.images.clear()}
+ async json(p){const k=this.resolve(p);const obj=k?.endsWith('.xnb')?(await this.unpack(k)).data:JSON.parse(await this.text(p));if(!obj||obj instanceof Blob||typeof obj!=='object')throw Error('Dados JSON incompatíveis: '+p);return 'header'in obj&&'content'in obj?obj.content:obj}
+ async image(p){const k=this.resolve(p);if(!k)throw Error('Textura ausente: '+p);if(!this.images.has(k))this.images.set(k,(async()=>{let data=this.files.get(k);if(k.endsWith('.xnb')){const x=await this.unpack(k);if(x.type!=='png')throw Error('Não é uma textura: '+p);data=x.data}return createImageBitmap(data)})().catch(e=>{this.images.delete(k);throw e}));return this.images.get(k)}
+ texture(source,base='maps/map.tmx'){const normalized=norm(source).replace(/\.(xnb|png)$/i,'')+'.png',name=normalized.split('/').pop();return [normalized,relative(base,normalized),relative(base,name),'maps/'+name,'tilesheets/'+name,name].find(p=>this.has(p))}
+ maps(){const result=new Map();for(const p of this.keys('maps/')){if(!/\.(tmx|tbin|xnb)$/.test(p)||/\.[a-z]{2}(-[a-z]{2})?\./.test(p))continue;const key=p.replace(/\.[^.]+$/,'');if(p.endsWith('.tmx')||!result.has(key)||p.endsWith('.tbin')&&result.get(key).endsWith('.xnb'))result.set(key,p)}return [...result.values()].sort()}
+ mapPath(name){const target=norm(name).replace(/\.(tmx|tbin|xnb)$/,'').split('/').pop();return this.maps().find(p=>p.split('/').pop().replace(/\.[^.]+$/,'')===target)}
+ dispose(){for(const p of this.images.values())p.then(i=>i.close()).catch(()=>{});this.images.clear();this.decoded.clear()}
 }
