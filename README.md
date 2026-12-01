@@ -81,3 +81,6 @@ A revisão V19 também calcula fases de saída e chegada entre mapas a partir do
 A composição também recolore as três amostras de manga a partir da camisa escolhida, em cache. Ferramentas usam regiões 16x32 direcionais da folha original quando disponíveis, em vez de apenas seu ícone de inventário. O posicionamento fino dos sprites de ferramenta ainda é aproximado.
 
 Índices de arquivos e caminhos de mapas são armazenados em cache durante a partida para evitar varreduras repetidas de toda a instalação ao calcular rotinas; novas importações invalidam os índices.
+
+### V20
+Rotinas: prioridade de datas e amizade, diretivas MAIL/NOT/GOTO, localização inicial às 0h, retorno à cama, e seleção de diálogos sazonais. Grafo de mapas usa warps da instalação para simular deslocamento por cenários intermediários, com duração aproximada. Animações de atividade são lidas de Data/animationDescriptions. Diagnóstico distingue rotinas disponíveis de arquivos ausentes e erros. Não cria multidões artificiais; locais inacessíveis e condições desconhecidas ainda exigem revisão. Nenhuma textura ou arquivo do jogo é distribuído.
