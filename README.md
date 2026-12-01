@@ -60,3 +60,6 @@ A fazenda monta primeiro as construções, incluindo uma alternativa com os spri
 
 ### V14
 Schedules locais, caminhos de NPC no mapa atual, animação direcional, mobília por propriedades e Data/Furniture (fallback farmhouse), e interpretador parcial de eventos. Ainda não há cálculo completo de trajeto entre todos os mapas, condições de amizade, animações especiais e todos os comandos cinematográficos. Não inclui recursos proprietários. Saves V12 preservados.
+
+### V15
+Diálogos usam páginas, retratos e texto localizado; aparências de NPC usam dados e fallback. Prologue apresenta o atlas e falas locais do avô (reconstrução parcial), ônibus no BusStop, interação básica com baús, cama, TV, assentos e luzes, criação de personagem revisada. Não executa código original. Lojas, missões, todas as condições de eventos/diálogos, poses especiais, simulação completa de móveis e cinematografia ainda não são equivalentes. A aparência feminina e opções de criação continuam parciais.

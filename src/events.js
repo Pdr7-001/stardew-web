@@ -1,3 +1,4 @@
+import {speechPages,portraitRect} from './speech.js';import {actorImage} from './actors.js';
 import {splitCommands} from './intro.js';import {direction} from './actors.js';
 const tokens=s=>(s.match(/"(?:[^"\\]|\\.)*"|\S+/g)||[]).map(v=>v.replace(/^"|"$/g,''));
 export function compileEvent(script){const a=splitCommands(script),music=a.shift(),view=tokens(a.shift()||'').map(Number),actors=[],p=tokens(a.shift()||'');for(let i=0;i+3<p.length;i+=4){const [name,x,y,d]=p.slice(i,i+4);if([x,y,d].every(v=>Number.isFinite(Number(v))))actors.push({name,x:Number(x),y:Number(y),dir:direction(Number(d))})}return {music,view,actors,commands:a.map(tokens)}}
@@ -5,20 +6,20 @@ export function eventEligible(key,session){const [id,...rules]=key.split('/');if
 const sleep=ms=>new Promise(r=>setTimeout(r,Math.max(0,Math.min(8000,ms||0))));
 export class EventPlayer{
  constructor(engine,el){this.engine=engine;this.el=el;this.active=false;this.unsupported=new Set()}
- async text(name,text){const el=this.el,portrait=el.querySelector('canvas');el.hidden=false;el.querySelector('strong').textContent=name;el.querySelector('p').textContent=text.replaceAll('@',this.engine.session.profile.name).replace(/[$][0-9hslua]/g,'');portrait.hidden=true;
- if(name&&this.engine.assets.has('portraits/'+name+'.png'))try{const image=await this.engine.assets.image('portraits/'+name+'.png'),c=portrait.getContext('2d');c.clearRect(0,0,64,64);c.drawImage(image,0,0,64,64,0,0,64,64);portrait.hidden=false}catch{}
- await new Promise(r=>{el.querySelector('button').onclick=r});el.hidden=true}
+ async text(name,text){const el=this.el,portrait=el.querySelector('canvas'),e=this.engine;el.hidden=false;el.querySelector('strong').textContent=name;let img=null;const n=e.npcs.find(a=>a.name.toLowerCase()===name.toLowerCase());for(const p of [n?.portrait,'portraits/'+name+'.png'].filter(Boolean))if(name&&e.assets.has(p))try{img=await e.assets.image(p);break}catch{}
+ for(const page of speechPages(text,e.session.profile)){el.querySelector('p').textContent=page.text;portrait.hidden=!img;if(img){const c=portrait.getContext('2d');c.clearRect(0,0,64,64);c.imageSmoothingEnabled=false;c.drawImage(img,...portraitRect(img,page.portrait),0,0,64,64)}await new Promise(r=>{el.querySelector('button').onclick=r})}el.hidden=true}
+
  async play(script,mapPath){if(this.active)return false;const e=this.engine,s=e.session,ev=compileEvent(script),old={map:e.map,npcs:e.npcs,x:e.player.x,y:e.player.y,dir:e.player.dir};this.active=true;e.cutscene=true;e.keys.clear();const actors=new Map();
  try{if(mapPath&&mapPath!==e.map.path){e.map=await e.mapFor(mapPath);await e.decorate(e.map)}e.npcs=[];
- for(const a of ev.actors){const pos={x:(a.x+.5)*e.map.tw,y:(a.y+.5)*e.map.th,dir:a.dir};if(/^farmer$/i.test(a.name)){Object.assign(e.player,pos);actors.set('farmer',e.player);continue}const p='characters/'+a.name+'.png';if(!e.assets.has(p))continue;const image=await e.assets.image(p),n={...pos,name:a.name,image,w:16,h:32,moving:false};e.npcs.push(n);actors.set(a.name.toLowerCase(),n)}
+ for(const a of ev.actors){const pos={x:(a.x+.5)*e.map.tw,y:(a.y+.5)*e.map.th,dir:a.dir};if(/^farmer$/i.test(a.name)){Object.assign(e.player,pos);actors.set('farmer',e.player);continue}const def=e.homes.find(h=>h.name.toLowerCase()===a.name.toLowerCase())||{name:a.name,w:16,h:32};const appearance=await actorImage(e.assets,def,s,true);if(!appearance)continue;const n={...pos,name:a.name,...appearance,moving:false};e.npcs.push(n);actors.set(a.name.toLowerCase(),n)}
  const setView=(x,y)=>{e.eventCamera=Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0?{x:x*e.map.tw,y:y*e.map.th}:null};setView(...ev.view);
  for(const [cmd,...args] of ev.commands){if(!e.running)break;const c=cmd.toLowerCase(),a=actors.get(args[0]?.toLowerCase());
- if(c==='end')break;
+ if(c==='end'){if(args[0]==='beginGame')this.beginGame=true;break;}
  if(c==='speak'||c==='textabovehead'){await this.text(args[0]||'',args.slice(1).join(' '));continue}
  if(c==='message'){await this.text('',args.join(' '));continue}
  if(c==='pause'){await sleep(Number(args[0]));continue}
  if(c==='facedirection'&&a){a.dir=direction(Number(args[1]));continue}
- if(c==='viewport'){setView(Number(args[0]),Number(args[1]));continue}
+ if(c==='viewport'){const follow=actors.get(args[0]?.toLowerCase());if(follow)e.eventCamera={x:follow.x,y:follow.y};else setView(Number(args[0]),Number(args[1]));continue}if(c==='changeLocation'||c==='changelocation'){const path=e.assets.mapPath(args[0]);if(path){e.map=await e.mapFor(path);await e.decorate(e.map);e.eventCamera=null}continue}if(c==='busdriveoff'&&e.map.bus){e.map.bus={...e.map.bus};const start=e.map.bus.x;for(let i=0;i<35;i++){e.map.bus.x=start+i*5;await sleep(35)}continue}
  if(c==='warp'&&a){a.x=(Number(args[1])+.5)*e.map.tw;a.y=(Number(args[2])+.5)*e.map.th;continue}
  if(c==='showframe'&&a){a.eventFrame=Number(args[1]);continue}
  if(c==='move'){const jobs=[];for(let i=0;i+3<args.length;i+=4){const actor=actors.get(args[i]?.toLowerCase()),dx=Number(args[i+1]),dy=Number(args[i+2]),d=Number(args[i+3]);if(actor&&[dx,dy,d].every(Number.isFinite))jobs.push(this.move(actor,dx*e.map.tw,dy*e.map.th,d))}await Promise.all(jobs);continue}

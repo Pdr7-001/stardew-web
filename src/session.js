@@ -2,7 +2,7 @@ import {reserved} from './farm.js';
 // Independent save initialization from the imported map's marker layer.
 export const farmTypes=[['Farm','Padrão'],['Farm_Fishing','Ribeirinha'],['Farm_Foraging','Floresta'],['Farm_Mining','Colinas'],['Farm_Combat','Selvagem'],['Farm_FourCorners','Quatro cantos'],['Farm_Beach','Praia'],['Farm_Meadowlands','Prados']];
 export function newSession(profile={},seed=Date.now()>>>0){
- return {schema:2,profile:{name:String(profile.name||'Fazendeiro').trim().slice(0,24)||'Fazendeiro',farm:String(profile.farm||'Vale').trim().slice(0,24)||'Vale',favorite:String(profile.favorite||'').slice(0,40),layout:profile.layout||'Farm',hair:Math.max(0,Math.min(15,Number(profile.hair)||0)),shirt:Math.max(0,Math.min(15,Number(profile.shirt)||0))},seed,day:1,season:'spring',year:1,minutes:360,money:500,introSeen:false,seenEvents:[],met:{},terrain:{},starterGift:false};
+ return {schema:2,profile:{name:String(profile.name||'Fazendeiro').trim().slice(0,24)||'Fazendeiro',farm:String(profile.farm||'Vale').trim().slice(0,24)||'Vale',favorite:String(profile.favorite||'').slice(0,40),layout:profile.layout||'Farm',gender:profile.gender==='female'?'female':'male',hair:Math.max(0,Math.min(15,Number(profile.hair)||0)),shirt:Math.max(0,Math.min(15,Number(profile.shirt)||0))},seed,day:1,season:'spring',year:1,minutes:360,money:500,introSeen:false,prologueSeen:false,chests:{},seenEvents:[],met:{},terrain:{},starterGift:false};
 }
 export function restoreSession(s){return s?.schema===2?{...s,met:s.met||{},terrain:s.terrain||{},seenEvents:s.seenEvents||[]}:newSession()}
 export function markerKind(index,props={}){

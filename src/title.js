@@ -23,5 +23,5 @@ export class TitleScreen{
   blit(c,cursors,titleRects.far,0,H-206,W,206);
   blit(c,cursors,titleRects.near,0,H-165,W,165);
  }
- preview(canvas,profile){const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;if(!Object.values(this.parts||{}).every(Boolean)||!this.parts?.body)return; c.save();c.scale(3,3);drawFarmer(c,{...this.parts,profile},0,0,false,8,4);c.restore()}
+ preview(canvas,profile,dir=0){const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;if(!Object.values(this.parts||{}).every(Boolean)||!this.parts?.body)return; c.save();c.scale(3,3);drawFarmer(c,{...this.parts,profile},dir,0,false,8,4);c.restore()}
 }

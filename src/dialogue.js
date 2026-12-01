@@ -1,9 +1,15 @@
-import {dialogueKey} from './session.js';
-export function dialoguePages(text){return text.split(/#\$[be]#/).map(p=>p.replace(/\$[hslua]\b/g,'').trim()).filter(Boolean)}
+import {dialogueKey} from './session.js';import {speechPages,portraitRect,localized,localString} from './speech.js';
+export function dialoguePages(text){return speechPages(text).map(p=>p.text)}
 export class Dialogue{
- constructor(assets,element,session=null){this.assets=assets;this.session=session;this.el=element;this.pages=[];this.i=0;this.visits=new Map();this.el.querySelector('#next').onclick=()=>this.next()}
+ constructor(assets,element,session=null){Object.assign(this,{assets,el:element,session});this.pages=[];this.i=0;this.visits=new Map();this.el.querySelector('#next').onclick=()=>this.next()}
  get active(){return !this.el.hidden}
  close(){this.el.hidden=true}
- next(){if(++this.i>=this.pages.length)this.close();else this.el.querySelector('#speech').textContent=this.pages[this.i]}
- async open(name,scheduleDialogue=null){const path=[`characters/dialogue/${name}.pt-br.json`,`characters/dialogue/${name}.json`].find(p=>this.assets.has(p));if(!path)throw Error('Diálogo ausente: '+name);const data=await this.assets.json(path);const k=dialogueKey(data,name,this.session);let text=k?data[k]:null;if(scheduleDialogue&&this.session?.met?.[name.toLowerCase()]){const [file,entry]=scheduleDialogue.split(':');if(entry&&this.assets.has(file+'.json'))try{text=(await this.assets.json(file+'.json'))[entry]||text}catch(e){console.warn(e)}}if(this.session&&text)this.session.met[name.toLowerCase()]=true;if(!text)throw Error('Diálogo vazio');this.pages=dialoguePages(text.replaceAll('@',this.session?.profile?.name||'Fazendeiro'));if(!this.pages.length)throw Error('Diálogo sem texto');this.i=0;this.el.querySelector('#speaker').textContent=name.charAt(0).toUpperCase()+name.slice(1);this.el.querySelector('#speech').textContent=this.pages[0];const c=this.el.querySelector('#portrait'),ctx=c.getContext('2d');ctx.clearRect(0,0,64,64);const p=`portraits/${name}.png`;c.hidden=!this.assets.has(p);if(!c.hidden){const img=await this.assets.image(p);ctx.imageSmoothingEnabled=false;ctx.drawImage(img,0,0,Math.min(64,img.width),Math.min(64,img.height),0,0,64,64)}this.el.hidden=false}
+ draw(){const page=this.pages[this.i];if(!page)return this.close();this.el.querySelector('#speech').textContent=page.text;const c=this.el.querySelector('#portrait');c.hidden=!this.image;if(this.image){const ctx=c.getContext('2d');ctx.clearRect(0,0,64,64);ctx.imageSmoothingEnabled=false;ctx.drawImage(this.image,...portraitRect(this.image,page.portrait),0,0,64,64)}}
+ next(){if(++this.i>=this.pages.length)this.close();else this.draw()}
+ async open(name,scheduleDialogue=null,appearance=null){const data=await localized(this.assets,'characters/dialogue/'+name),k=dialogueKey(data,name,this.session);let text=k?data[k]:null;
+ if(scheduleDialogue&&this.session?.met?.[name.toLowerCase()])text=await localString(this.assets,scheduleDialogue,this.session.profile)||text;
+ if(!text){const shared=await localized(this.assets,'strings/characters');text=shared[name]||null}if(!text)throw Error('Nenhuma fala compatível para '+name+' neste momento.');
+ this.pages=speechPages(text,this.session?.profile);if(!this.pages.length)throw Error('Fala condicional ainda não suportada: '+name);this.i=0;this.image=null;
+ for(const p of [appearance?.portrait,'portraits/'+name+'.png'].filter(Boolean))if(this.assets.has(p))try{this.image=await this.assets.image(p);break}catch(e){console.warn(e)}
+ if(this.session)this.session.met[name.toLowerCase()]=true;this.el.querySelector('#speaker').textContent=name;this.el.hidden=false;this.draw()}
 }
