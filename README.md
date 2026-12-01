@@ -79,3 +79,5 @@ Corrige a composição de roupas (quatro direções, posição da camisa, camada
 A revisão V19 também calcula fases de saída e chegada entre mapas a partir dos horários locais (tempo de deslocamento aproximado). G oferece o item selecionado ao NPC próximo, usando Data/NPCGiftTastes, limites diários e semanais e reação local. A ação de ferramenta altera o terreno uma única vez, no quadro de impacto.
 
 A composição também recolore as três amostras de manga a partir da camisa escolhida, em cache. Ferramentas usam regiões 16x32 direcionais da folha original quando disponíveis, em vez de apenas seu ícone de inventário. O posicionamento fino dos sprites de ferramenta ainda é aproximado.
+
+Índices de arquivos e caminhos de mapas são armazenados em cache durante a partida para evitar varreduras repetidas de toda a instalação ao calcular rotinas; novas importações invalidam os índices.
