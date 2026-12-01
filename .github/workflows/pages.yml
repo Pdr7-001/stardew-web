@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first_deployment.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,7 +44,18 @@ jobs:
           done
           echo 'Artifact metadata is not available yet.' >&2
           exit 1
+      - name: Allow Pages metadata to propagate
+        run: sleep 15
       - uses: actions/deploy-pages@v4
+        id: first_deployment
+        continue-on-error: true
+        with:
+          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Retry Pages deployment if metadata was not ready
+        if: steps.first_deployment.outcome == 'failure'
+        run: sleep 15
+      - uses: actions/deploy-pages@v4
+        if: steps.first_deployment.outcome == 'failure'
         id: deployment
         with:
           artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}

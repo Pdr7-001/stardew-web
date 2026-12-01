@@ -21,7 +21,7 @@ export function facingTiles(player,map){
 export function destinationPath(assets,name,locations={}){
  const clean=String(name).replace(/\\/g,'/').replace(/^Maps\//i,'');
  const def=Object.entries(locations||{}).find(([k])=>k.toLowerCase()===clean.toLowerCase())?.[1];
- const candidates=[def?.CreateOnLoad?.MapPath,def?.MapPath,clean,...(({pierre:['SeedShop'],generalstore:['SeedShop'],hospital:['Hospital','Clinic'],clinic:['Hospital'],harvey:['Hospital'],carpenter:['ScienceHouse'],ranch:['AnimalShop'],blacksmith:['Blacksmith'],fishshop:['FishShop'],saloon:['Saloon'],jojamart:['JojaMart'],museum:['ArchaeologyHouse'],library:['ArchaeologyHouse']})[clean.toLowerCase()]||[]),...(/^(farmhouse|farmhouse0|farmhouse1)$/i.test(clean)?['FarmHouse','FarmHouse1','FarmHouse0']:[]),({farmhouse:'FarmHouse',mine:'Mine',mines:'Mine',skullcave:'SkullCave',islandwest:'Island_W',islandeast:'Island_E',islandnorth:'Island_N',islandsouth:'Island_S',islandsoutheast:'Island_SE',islandfarmhouse:'IslandFarmHouse'})[clean.toLowerCase()]];
+ const candidates=[def?.CreateOnLoad?.MapPath,def?.MapPath,clean,...(({pierre:['SeedShop'],generalstore:['SeedShop'],hospital:['Hospital','Clinic'],clinic:['Hospital'],harvey:['Hospital'],alexhouse:['JoshHouse'],georgehouse:['JoshHouse'],evelynhouse:['JoshHouse'],pennyhouse:['Trailer'],pamhouse:['Trailer'],emilyhouse:['HaleyHouse'],jodihouse:['SamHouse'],robinhouse:['ScienceHouse'],mayorhouse:['ManorHouse'],carpenter:['ScienceHouse'],ranch:['AnimalShop'],blacksmith:['Blacksmith'],fishshop:['FishShop'],saloon:['Saloon'],jojamart:['JojaMart'],museum:['ArchaeologyHouse'],library:['ArchaeologyHouse']})[clean.toLowerCase()]||[]),...(/^(farmhouse|farmhouse0|farmhouse1)$/i.test(clean)?['FarmHouse','FarmHouse1','FarmHouse0']:[]),({farmhouse:'FarmHouse',mine:'Mine',mines:'Mine',skullcave:'SkullCave',islandwest:'Island_W',islandeast:'Island_E',islandnorth:'Island_N',islandsouth:'Island_S',islandsoutheast:'Island_SE',islandfarmhouse:'IslandFarmHouse'})[clean.toLowerCase()]];
  for(const candidate of candidates){if(!candidate||typeof candidate!=='string')continue;const p=assets.mapPath(candidate);if(p)return p}return null;
 }
 export function chooseFrame(frames,time){
@@ -39,7 +39,7 @@ export function doorInReach(player,map){
 }
 export function doorAllowed(door,minutes=360,session={}){
  if(!door.locked)return true;
- if(door.entry)return false;
+ if(door.entry)return false;if(door.name?.toLowerCase()==='seedshop'&&(session.day||0)%7===3&&!session.seenEvents?.includes('191393'))return false;
  const [open,close,...extra]=door.conditions||[];
  if(!/^\d+$/.test(open||'')||!/^\d+$/.test(close||''))return false;
  if(extra.length>=2&&session.season!=='winter'){const points=Number(extra[1]);if(!Number.isFinite(points)||(session.friendship?.[extra[0].toLowerCase()]||0)<points)return false;}
