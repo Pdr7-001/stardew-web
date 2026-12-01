@@ -3,7 +3,7 @@ import {destinationPath} from './world.js';
 export function chooseSchedule(data,s,depth=0,key=null){
  if(depth>8||!data)return '';
  const day=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][((s.day||1)-1)%7],season=s.season||'spring',find=k=>data[k]??Object.entries(data).find(([x])=>x.toLowerCase()===String(k).toLowerCase())?.[1];
- const keys=key?[key]:[season+'_'+s.day,String(s.day),season+'_'+day,day,season,'default','spring'];
+ const hearts=Math.floor((s.friendship?.[String(s.scheduleNPC||'').toLowerCase()]||0)/250),keys=key?[key]:[season+'_'+s.day,String(s.day),...(s.raining?['rain']:[]),season+'_'+day+'_'+hearts,day+'_'+hearts,season+'_'+day,day,season,'default','spring'];
  for(const k of keys){let v=find(k);if(typeof v!=='string')continue;v=v.trim();
  let pieces=v.split(/\/(?=(?:a?\d{1,4}\s|GOTO\b|MAIL\b|NOT\b))/i);
  if(/^NOT\s+friendship\b/i.test(pieces[0])){const pairs=pieces.shift().trim().split(/\s+/).slice(2);let met=false;for(let i=0;i+1<pairs.length;i+=2)if((s.friendship?.[pairs[i].toLowerCase()]||0)>=Number(pairs[i+1])*250)met=true;if(met){if(String(k).toLowerCase()==='spring')continue;const result=chooseSchedule(data,s,depth+1,'spring');if(result)return result;continue}}
@@ -14,7 +14,7 @@ export function chooseSchedule(data,s,depth=0,key=null){
  }return '';
 }
 export function parseSchedule(text,home){
- let location=home.location;const points=[{time:0,location,tile:home.tile,dir:home.dir}];
+ let location=home.location;const points=[{time:0,location,tile:home.tile||{},dir:home.dir}];
  for(const segment of String(text).split(/\/(?=(?:a?\d{1,4}\s|GOTO\b|MAIL\b|NOT\b))/i)){const a=segment.trim().match(/"[^"]*"|\S+/g)||[],t=/^(a)?(\d{1,4})$/i.exec(a.shift()||'');if(!t)continue;const h=Number(t[2]);if(h%100>=60)continue;const time=Math.floor(h/100)*60+h%100;if(a[0]==='bed'){points.push({time,location:home.location,tile:home.tile,dir:home.dir});continue}
  if(!/^-?\d+$/.test(a[0]||''))location=a.shift()||location;const x=Number(a.shift()),y=Number(a.shift());if(!Number.isInteger(x)||!Number.isInteger(y))continue;const d=/^[0-3]$/.test(a[0]||'')?direction(Number(a.shift())):2;points.push({time,location,tile:{x,y},dir:d,arrive:!!t[1],animation:a[0]?.startsWith('"')?null:a[0]||null,dialogue:a.find(x=>x.startsWith('"'))?.slice(1,-1)});
  }return points.sort((a,b)=>a.time-b.time);
@@ -29,18 +29,17 @@ export function findPath(map,start,end,limit=20000){
  }return [];
 }
 export function scheduledPosition(points,minutes){let i=0;while(i+1<points.length&&points[i+1].time<=minutes)i++;return {current:points[i],previous:points[Math.max(0,i-1)],index:i}}
-export function npcFrame(a,time){const row=[0,1,3,2][a.dir]??0,frame=a.moving?Math.floor(time/150)%4:0;return {sx:frame*a.w,sy:row*a.h}}
+export function npcFrame(a,time){const row=[0,1,3,2][a.dir]??0,frame=a.moving?[0,1,2,3][Math.floor(time/125)%4]:0;return {sx:frame*a.w,sy:row*a.h}}
 export function advanceNPC(a,dt,map){if(!a.route?.length){a.moving=false;return}const n=a.route[0],x=(n.x+.5)*map.tw,y=(n.y+.5)*map.th,dx=x-a.x,dy=y-a.y,d=Math.hypot(dx,dy),step=40*dt;a.moving=true;a.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:2):(dy>0?0:3);if(d<=step){a.x=x;a.y=y;a.route.shift();if(!a.route.length){a.moving=false;a.dir=a.endDir??a.dir}}else{a.x+=dx/d*step;a.y+=dy/d*step}}
-export async function loadSchedules(assets,homes,session){return Promise.all(homes.map(async h=>{let data={};const p='characters/schedules/'+h.name+'.json';for(const path of [p,p.replace('.json','.pt-br.json')])if(assets.has(path))try{Object.assign(data,await assets.json(path))}catch(e){console.warn(path,e)}return {...h,points:parseSchedule(chooseSchedule(data,session),h)}}))}
+export async function loadSchedules(assets,homes,session){return Promise.all(homes.map(async h=>{let data={};const p='characters/schedules/'+h.name+'.json';for(const path of [p,p.replace('.json','.pt-br.json')])if(assets.has(path))try{Object.assign(data,await assets.json(path))}catch(e){console.warn(path,e)}return {...h,points:parseSchedule(chooseSchedule(data,{...session,scheduleNPC:h.name}),h)}}))}
 export function localPlan(assets,locations,map,n,minutes){
  const {current,previous,index}=scheduledPosition(n.points,minutes),dest=destinationPath(assets,current.location,locations),from=destinationPath(assets,previous.location,locations);
  if(dest!==map.path)return null;
- const target=npcSpawn(map,current.tile.x,current.tile.y),recent=index>0&&minutes-current.time<20;
+ const target=npcSpawn(map,current.tile?.x,current.tile?.y),recent=index>0&&minutes-current.time<20;
  let start=target;
- if(recent&&from===dest)start=npcSpawn(map,previous.tile.x,previous.tile.y);
+ if(recent&&from===dest)start=npcSpawn(map,previous.tile?.x,previous.tile?.y);
  else if(recent){const entry=map.warps.find(w=>destinationPath(assets,w.name,locations)===from);if(entry)start=npcSpawn(map,entry.x,entry.y);else{const door=(map.derivedDoors||[]).find(d=>destinationPath(assets,d.name,locations)===from);if(door)start=npcSpawn(map,door.x,door.y+1)}}
- const tile=p=>({x:Math.floor(p.x/map.tw),y:Math.floor(p.y/map.th)});
- const route=findPath(map,tile(start),tile(target));return {start:route.length?start:target,target,route,index,endDir:current.dir,dialogue:current.dialogue};
+ const route=npcRoute(map,start,target);return {start:route.length?start:target,target,route,index,endDir:current.dir,dialogue:current.dialogue};
 }
 
 export async function recoverScheduleHomes(assets,homes,session){const known=new Map(homes.map(h=>[h.name.toLowerCase(),h]));for(const p of assets.keys('characters/schedules/','.json')){const name=p.split('/').pop().replace(/\.json$/,'');if(name.includes('.')||known.has(name))continue;if(!assets.has('characters/'+name+'.png')||!assets.has('characters/dialogue/'+name+'.json'))continue;try{const d=await assets.json(p),text=chooseSchedule(d,session)||Object.values(d).find(v=>typeof v==='string'&&/^\d/.test(v));const m=/(?:^|\/)a?\d+\s+(\S+)\s+(-?\d+)\s+(-?\d+)\s+([0-3])/.exec(text||'');if(m)known.set(name,{name,location:m[1],tile:{x:+m[2],y:+m[3]},dir:direction(+m[4]),texture:name,w:16,h:32,appearances:[]})}catch(e){console.warn(p,e)}}return [...known.values()]}
@@ -49,3 +48,5 @@ export async function recoverScheduleHomes(assets,homes,session){const known=new
 export function npcSpawn(map,x,y){const base=map.spawn(x,y);if(!map.npcOccluded||!map.npcOccluded(base.x,base.y))return base;for(let r=1;r<=3;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const px=(Math.floor(base.x/map.tw)+dx+.5)*map.tw,py=(Math.floor(base.y/map.th)+dy+.5)*map.th;if(!map.blocked(px,py)&&!map.warpAt(px,py)&&!map.npcOccluded(px,py))return {x:px,y:py}}return base}
 export function presentNPC(actor,map){return !!actor&&!actor.hidden&&!!actor.image&&actor.w>0&&actor.h>0&&(!actor.validFrames||actor.validFrames.length>0)&&Number.isFinite(actor.x)&&Number.isFinite(actor.y)&&actor.x>=0&&actor.y>=0&&actor.x<map.w*map.tw&&actor.y<map.h*map.th}
 export function nearbyNPC(player,map,actors,radius=26){return actors.filter(a=>presentNPC(a,map)&&!map.npcOccluded?.(a.x,a.y)).map(n=>({n,d:Math.hypot(player.x-n.x,player.y-n.y)})).filter(a=>a.d<=radius).sort((a,b)=>a.d-b.d)[0]?.n||null}
+
+export function npcRoute(map,start,end){const tile=p=>({x:Math.floor(p.x/map.tw),y:Math.floor(p.y/map.th)});return findPath(map,tile(start),tile(end))}

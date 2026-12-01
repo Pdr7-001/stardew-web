@@ -1,3 +1,4 @@
+import {walkingPose,farmerLayers} from './farmer-animation.js';
 import {spriteFrames} from './sprites.js';
 // Interpret local character data; no invented village population.
 export const direction=v=>typeof v==='number'?[3,1,0,2][v]??0:({down:0,right:1,left:2,up:3})[String(v).toLowerCase()]??0;
@@ -6,17 +7,16 @@ export function npcHomes(data){const out=[];for(const [name,d] of Object.entries
 export function farmerFrame(dir,phase,moving){const row=dir===3?2:dir===0?0:1;return {sx:(moving?[0,1,0,2][Math.floor(phase*5)%4]:0)*16,sy:row*32,flip:dir===2,row}}
 export function farmAnchor(map,locations){const prop=Object.entries(map.properties||{}).find(([k])=>k.toLowerCase()==='farmhouseentry')?.[1];return point(prop)||point(locations?.Farm?.DefaultArrivalTile)||{x:64,y:15}}
 export function crop(ctx,image,sx,sy,w,h,x,y){if(!image||sx<0||sy<0||sx+w>image.width||sy+h>image.height)return false;ctx.drawImage(image,sx,sy,w,h,x,y,w,h);return true}
-export function drawFarmer(ctx,parts,dir,phase,moving,x,y){
- const {sx,sy,flip,row}=farmerFrame(dir,phase,moving),{body,pants,shirt,hair}=parts;
- ctx.save();ctx.translate(x,y);if(flip){ctx.translate(16,0);ctx.scale(-1,1)}
- crop(ctx,body,sx,sy,16,32,0,0);
- // First style, male frame bank; the original texture contains separate clothes.
- crop(ctx,pants,sx,sy,16,32,0,0);
- const shirtY=[0,8,16][row],shirtId=parts.profile?.shirt||0;crop(ctx,shirt,shirtId*8,shirtY,8,8,4,18);
- const hairId=parts.profile?.hair||0,hairCols=Math.max(1,Math.floor(hair.width/16)),hairY=Math.floor(hairId/hairCols)*96+[0,32,64][row];crop(ctx,hair,hairId%hairCols*16,hairY,16,32,0,0);
- // Separate arms bank on the base sprite.
- if(body.width>=192)crop(ctx,body,sx+96,sy,16,32,0,0);
- ctx.restore();
+export function drawFarmer(ctx,parts,dir,phase,moving,x,y,pose=null){
+ const {body,pants,shirt,hair}=parts,profile=parts.profile||{};pose=pose||walkingPose(dir,phase,moving);const l=farmerLayers(profile,dir,pose,hair?.width);
+ ctx.save();ctx.translate(x,y+(pose.dy||0));if(pose.flip){ctx.translate(16,0);ctx.scale(-1,1)}
+ const draw=(img,r)=>crop(ctx,img,...r);
+ if(!draw(body,l.body)){ctx.restore();return false}
+ if(dir===3)draw(body,l.arm);
+ if(!draw(pants,l.pants))draw(pants,[l.body[0],l.body[1],16,32,0,0]);
+ // Left-facing shirt has an independent atlas tile: undo body mirroring for this layer only.
+ if(pose.flip){ctx.save();ctx.translate(16,0);ctx.scale(-1,1);draw(shirt,l.shirt);draw(shirt,l.dye);ctx.restore()}else{draw(shirt,l.shirt);draw(shirt,l.dye)}
+ draw(hair,l.hair);if(dir!==3)draw(body,l.arm);ctx.restore();return true
 }
 
 export function appearancePaths(n,session,outdoors=false){

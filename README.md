@@ -72,3 +72,6 @@ NPCs: combina dados modernos, disposições legadas e horários locais. Portas: 
 
 ### V18
 Residências comuns acessíveis sem horário artificial; lojas e quartos privados conservam regras. Agendamento tolera diretivas e enum de estação. Conversas comuns exigem NPC carregado, no mapa e próximo. Eventos automáticos sem pré-condições verificáveis ou sem elenco válido são adiados; introdução é acionada separadamente. Botão NPCs exibe diagnóstico local. Eventos que dependem de condições não implementadas continuam indisponíveis. Não se garante paridade total de rotas com o jogo original.
+
+### V19
+Corrige a composição de roupas (quatro direções, posição da camisa, camada de cor e calças por gênero), usa quadros de ação do atlas local para ferramentas e aplica o efeito apenas no impacto. Recupera moradores comuns ausentes usando mapas e horários importados, separa NPCs sobrepostos e mantém diálogos ligados a atores visíveis. Coordenadas residenciais ausentes usam entrada caminhável; trajetos entre mapas e animação da ferramenta empunhada ainda aproximados.

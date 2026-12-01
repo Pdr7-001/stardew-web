@@ -11,7 +11,7 @@ export class TitleScreen{
   this.images={title,cursors,clouds};
   const logo=this.el.querySelector('#titlelogo');const c=logo.getContext('2d');c.clearRect(0,0,400,187);c.imageSmoothingEnabled=false;blit(c,title,titleRects.logo,0,0);
   for(const b of this.el.querySelectorAll('[data-title]')){const cn=b.querySelector('canvas'),c=cn.getContext('2d');c.clearRect(0,0,74,58);c.imageSmoothingEnabled=false;blit(c,title,titleRects[b.dataset.title],0,0)}
-  this.parts={};for(const [k,path] of [['body','farmer_base'],['pants','pants'],['shirt','shirts'],['hair','hairstyles']])this.parts[k]=await find(['characters/farmer/'+path+'.png']);
+  this.parts={};for(const [k,path] of [['body','farmer_base'],['pants','pants'],['shirt','shirts'],['hair','hairstyles']])this.parts[k]=await find(['characters/farmer/'+path+'.png']);this.femaleBody=await find(['characters/farmer/farmer_girl_base.png','characters/farmer/farmer_girl_base_bald.png']);
  }
  show(){this.el.hidden=false;this.stop();this.start=performance.now();const tick=t=>{if(this.el.hidden)return;this.draw(t);this.frame=requestAnimationFrame(tick)};this.frame=requestAnimationFrame(tick)}
  hide(){this.el.hidden=true;this.stop()}
@@ -23,5 +23,5 @@ export class TitleScreen{
   blit(c,cursors,titleRects.far,0,H-206,W,206);
   blit(c,cursors,titleRects.near,0,H-165,W,165);
  }
- preview(canvas,profile,dir=0){const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;if(!Object.values(this.parts||{}).every(Boolean)||!this.parts?.body)return; c.save();c.scale(3,3);drawFarmer(c,{...this.parts,profile},dir,0,false,8,4);c.restore()}
+ preview(canvas,profile,dir=0){const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;if(!Object.values(this.parts||{}).every(Boolean)||!this.parts?.body)return; c.save();c.scale(3,3);drawFarmer(c,{...this.parts,body:profile.gender==='female'?(this.femaleBody||this.parts.body):this.parts.body,profile},dir,0,false,8,4);c.restore()}
 }
