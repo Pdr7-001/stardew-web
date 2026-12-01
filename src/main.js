@@ -1,10 +1,30 @@
-import {Assets} from './assets.js';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
-const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
-function controls(on){$('#start').disabled=!on;$('#maps').disabled=!on;$('#resume').disabled=!on||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working}
-async function prepare(a,k){assets?.dispose();assets=a;key=k;saved=null;inventory=new Inventory(a);const count=await inventory.load();const maps=a.maps();if(!maps.length)throw Error('Nenhum mapa encontrado. Selecione a pasta Content da instalação original.');$('#maps').replaceChildren(...maps.map(p=>{const o=document.createElement('option');o.value=p;o.textContent=p.split('/').pop();return o}));$('#maps').value=a.mapPath('Farm')||maps[0];try{saved=await load(key)}catch(e){console.warn(e)}info(`${a.files.size} arquivos locais · ${maps.length} candidatos a mapa · ${count} itens · ${a.keys('characters/dialogue/','.json').length} arquivos de diálogo`);if(inventory.error)info($('#info').textContent+' | Aviso: '+inventory.error);controls(true)}
-$('#folder').onchange=async e=>{if(working||!e.target.files.length)return;working=true;controls(false);let ok=false;try{await prepare(new Assets(e.target.files),'local');ok=true}catch(e){fail(e)}finally{working=false;controls(ok)}};
-$('#demo').onclick=async()=>{if(working)return;working=true;controls(false);let ok=false;try{await prepare(await demoAssets(),'demo');ok=true;$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ok)}if(ok)await start(!!saved&&assets.has(saved.map))};
-async function start(resume){if(working||!assets)return;working=true;controls(false);try{inventory.restore(resume?saved?.inventory:null);if(!resume){for(const id of (key==='demo'?['1','2']:['472','388','390']))inventory.add(id,5)}dialogue=new Dialogue(assets,$('#dialog'));engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden);sound=new Sound(assets);$('#inventory').hidden=true;await engine.start(resume?saved.map:$('#maps').value,resume?saved:null);inventory.draw($('#bar'));$('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;notice('Explore o mapa. Aproxime-se dos NPCs e pressione E.');}catch(e){engine?.stop();fail(e)}finally{working=false;controls(true)}}
+import {Assets} from './assets.js?v=3';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
+const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
+function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;}
+function resetImport(){ready=false;saved=null;assets?.dispose();assets=null;inventory=null;$('#maps').replaceChildren();$('#report').textContent='';$('#mode').textContent='Nenhum recurso carregado';controls(false)}
+async function prepare(a,k){
+ assets=a;key=k;saved=null;const maps=a.maps();
+ if(k==='local'){
+  const s=a.summary();$('#report').textContent=`Selecionados: ${s.selected} | Recursos reconhecidos: ${s.accepted} | Ignorados: ${s.ignored}\nXNB: ${s.xnb} | Candidatos a mapa: ${s.maps} | Sprites de NPC: ${s.characters} | Diálogos: ${s.dialogues} | Retratos: ${s.portraits}`;
+  if(!maps.length)throw Error(s.accepted===0?'Não há recursos do jogo nessa seleção. Procure a pasta Content com Maps, Characters e Data. Arquivos DLL/EXE não contêm os mapas necessários.':'Recursos encontrados, mas nenhum mapa. Verifique se a pasta Content/Maps foi copiada.');
+ }
+ if(!maps.length)throw Error('Nenhum mapa encontrado.');
+ info('Lendo catálogo de itens…');inventory=new Inventory(a);const count=await inventory.load();
+ $('#maps').replaceChildren(...maps.map(p=>{const o=document.createElement('option');o.value=p;o.textContent=p.split('/').pop();return o}));
+ $('#maps').value=a.mapPath('Farm')||maps[0];
+ try{saved=await load(key)}catch(e){console.warn(e)}
+ $('#mode').textContent=k==='demo'?'MODO DE TESTE — SEM ASSETS ORIGINAIS':'RECURSOS LOCAIS IMPORTADOS';
+ info(`${a.files.size} recursos reconhecidos · ${maps.length} candidatos a mapa · ${count} itens`+(inventory.error?' | Aviso: '+inventory.error:''));
+ ready=true;
+}
+async function importSelected(){
+ if(working)return;const files=Array.from($('#folder').files||[]);resetImport();if(!files.length){info('Selecione uma pasta primeiro.');return}
+ working=true;controls(false);info('Analisando '+files.length+' arquivos selecionados…');
+ try{await prepare(new Assets(files),'local')}catch(e){fail(e)}finally{working=false;controls(ready)}
+}
+$('#folder').addEventListener('change',importSelected);$('#import').onclick=importSelected;
+$('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value='';working=true;controls(false);try{await prepare(await demoAssets(),'demo');$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ready)}if(ready)await start(false)};
+async function start(resume){if(working||!assets||!ready)return;working=true;controls(false);try{inventory.restore(resume?saved?.inventory:null);if(!resume){for(const id of (key==='demo'?['1','2']:['472','388','390']))inventory.add(id,5)}dialogue=new Dialogue(assets,$('#dialog'));engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden);sound=new Sound(assets);$('#inventory').hidden=true;await engine.start(resume?saved.map:$('#maps').value,resume?saved:null);inventory.draw($('#bar'));$('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;notice('Explore o mapa. Aproxime-se dos NPCs e pressione E.');}catch(e){engine?.stop();fail(e)}finally{working=false;controls(true)}}
 $('#start').onclick=()=>start(false);$('#resume').onclick=()=>start(true);async function persist(){if(!engine?.running)return;await save(key,{...engine.snapshot(),inventory:inventory.slots});saved=await load(key);notice('Progresso salvo neste navegador')}
 $('#save').onclick=()=>persist().catch(fail);$('#menu').onclick=async()=>{if(working)return;working=true;try{await persist()}catch(e){fail(e)}finally{engine?.stop();sound?.close();$('#game').hidden=true;$('#menu').hidden=true;$('#setup').hidden=false;working=false;controls(true)}};
 function bag(){if(!engine?.running)return;dialogue.close();$('#inventory').hidden=!$('#inventory').hidden;engine.keys.clear();if(!$('#inventory').hidden)renderBag()}

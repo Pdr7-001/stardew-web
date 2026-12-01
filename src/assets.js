@@ -2,7 +2,19 @@ import {decodeXnb} from './xnb.js';
 export const norm=p=>p.replaceAll('\\','/').replace(/^\.?\//,'').toLowerCase();
 export function relative(base,source){const parts=base.split('/').slice(0,-1);for(const s of source.replaceAll('\\','/').split('/')){if(s==='..')parts.pop();else if(s&&s!=='.')parts.push(s)}return parts.join('/')}
 export class Assets{
- constructor(files=[]){this.files=new Map();this.images=new Map();this.decoded=new Map();for(const f of files){const p=f.webkitRelativePath||f.name;let parts=p.split('/');if(parts.length>1)parts.shift();const content=parts.findIndex(x=>/^content( \(unpacked\))?$/i.test(x));if(content>=0)parts=parts.slice(content+1);this.files.set(norm(parts.join('/')),f)}}
+ constructor(files=[]){
+  this.files=new Map();this.images=new Map();this.decoded=new Map();this.selected=files.length;this.ignored=0;this.roots=new Set();
+  for(const f of files){
+   const parts=(f.webkitRelativePath||f.name).replaceAll('\\','/').split('/').filter(Boolean);
+   const content=parts.findIndex(x=>/^content(?: \(unpacked\))?$/i.test(x));
+   const dirs=/^(maps|characters|data|portraits|strings|tilesheets|audio|music|sounds|minigames|loosesprites|terrainfeatures|buildings|animals|fonts|effects|credits|fishing|menus|tools)$/i;
+   const root=content>=0?content+1:parts.findIndex(x=>dirs.test(x));
+   if(root<0||root>=parts.length-1||!/\.(xnb|png|json|tmx|tsx|tbin|wav|ogg|mp3|m4a)$/i.test(parts.at(-1))){this.ignored++;continue}
+   const key=norm(parts.slice(root).join('/'));this.roots.add(parts.slice(0,root).join('/'));this.files.set(key,f);
+  }
+ }
+ summary(){return {selected:this.selected,accepted:this.files.size,ignored:this.ignored,xnb:this.keys('','.xnb').length,maps:this.maps().length,characters:this.keys('characters/','.png').filter(p=>p.split('/').length===2).length,dialogues:this.keys('characters/dialogue/','.json').length,portraits:this.keys('portraits/','.png').length};}
+
  add(path,file){this.files.set(norm(path),file)}
  keys(prefix='',ext=''){const p=norm(prefix),all=new Set(this.files.keys());if(ext==='.json'||ext==='.png')for(const k of this.files.keys())if(k.endsWith('.xnb'))all.add(k.slice(0,-4)+ext);return [...all].filter(k=>k.startsWith(p)&&k.endsWith(ext)).sort()}
  resolve(p){const k=norm(p);if(this.files.has(k))return k;const matches=[...this.files.keys()].filter(x=>x.endsWith('/'+k));if(matches.length===1)return matches[0];if(/\.(png|json|tbin)$/.test(k)){const x=k.replace(/\.[^.]+$/,'.xnb');if(this.files.has(x))return x;const a=[...this.files.keys()].filter(y=>y.endsWith('/'+x));if(a.length===1)return a[0]}return null}
