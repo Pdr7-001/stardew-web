@@ -44,14 +44,14 @@ async function start(resume){
   progress('Abrindo '+path+'…');
   await new Promise(requestAnimationFrame);
   inventory.restore(resume?saved?.inventory:null);
-  if(!resume)for(const id of (key==='demo'?['1','2']:['472','388','390']))inventory.add(id,5);
+  if(!resume)for(const id of (key==='demo'?['1','2']:['472']))inventory.add(id,key==='demo'?5:15);
   dialogue=new Dialogue(assets,$('#dialog'));
   engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden);
   sound=new Sound(assets);$('#inventory').hidden=true;
   await engine.start(path,resume?saved:null,{strict:key==='local',progress});
   inventory.draw($('#bar'));
   $('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
-  $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'RECURSOS ORIGINAIS LOCAIS';
+  $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'';window.scrollTo(0,0);
   notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
   engine?.stop();sound?.close();
