@@ -18,7 +18,7 @@ export async function loadIntro(assets){
 export async function presentIntro(assets,session,el,player=null){
  if(session.introSeen)return;
  const script=await loadIntro(assets);if(!script){session.introSeen=true;return}
- if(player&&script.script){if(await player.play(script.script,script.map)){session.introSeen=true;session.seenEvents.push(script.id);return}}
+ if(player&&script.script){if(await player.play(script.script,script.map)){session.introSeen=true;session.seenEvents.push(script.id)}return}
  const name=el.querySelector('strong'),text=el.querySelector('p'),next=el.querySelector('button'),portrait=el.querySelector('canvas');
  el.hidden=false;let i=0;
  await new Promise(resolve=>{

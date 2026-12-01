@@ -10,7 +10,7 @@ export function transitionAt(map,player,attempt){
  if(!attempt)return null;
  const dx=Math.sign(attempt.x-player.x),dy=Math.sign(attempt.y-player.y);
  const probes=[[player.x,player.y],[attempt.x,attempt.y],[attempt.x+dx*5,attempt.y+dy*5]];
- for(const [x,y] of probes){const w=map.warpAt(x,y);if(w)return w}for(const [x,y] of probes.slice(1)){const door=map.doorAt?.(Math.floor(x/map.tw),Math.floor(y/map.th));if(door&&!door.locked)return door}
+ for(const [x,y] of probes){const w=map.warpAt(x,y);if(w)return w}for(const [x,y] of probes.slice(1)){const door=map.doorAt?.(Math.floor(x/map.tw),Math.floor(y/map.th));if(door&&(!door.locked||isResidence(door.name)))return door}
  return null;
 }
 export function facingTiles(player,map){
@@ -34,13 +34,16 @@ export function doorInReach(player,map){
  for(const [x,y] of facingTiles(player,map)){const door=map.doorAt(x,y)||map.warpAt((x+.5)*map.tw,(y+.5)*map.th);if(door)return door}
  // Some doors have an interaction tile slightly beside the drawn entrance.
  const tx=Math.floor(player.x/map.tw),ty=Math.floor(player.y/map.th);
- const candidates=[...(map.structures||[]).map(s=>s.door).filter(Boolean),...(map.derivedDoors||[])].filter(d=>Math.abs(d.x-tx)<=1&&Math.abs(d.y-ty)<=2&&ty>=d.y);
+ const adjacent=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const d=map.doorAt(tx+dx,ty+dy);if(d)adjacent.push(d)}const candidates=[...(map.structures||[]).map(s=>s.door).filter(Boolean),...(map.derivedDoors||[]),...adjacent].filter(d=>Math.abs(d.x-tx)<=1&&Math.abs(d.y-ty)<=2&&ty>=d.y);
  return candidates.sort((a,b)=>Math.abs(a.x-tx)+Math.abs(a.y-ty)-Math.abs(b.x-tx)-Math.abs(b.y-ty))[0]||null;
 }
+export const publicHomes=new Set(['joshhouse','haleyhouse','samhouse','trailer','trailer_big','manorhouse','leahhouse','elliotthouse','tent','alexhouse','georgehouse','evelynhouse','pennyhouse','pamhouse','emilyhouse','jodihouse','mayorhouse']);
+export function isResidence(name){return publicHomes.has(String(name||'').replace(/^maps[\\/]/i,'').replace(/\.(xnb|tmx|tbin)$/i,'').toLowerCase())}
 export function doorAllowed(door,minutes=360,session={}){
  if(!door.locked)return true;
  if(door.entry)return false;if(door.name?.toLowerCase()==='seedshop'&&(session.day||0)%7===3&&!session.seenEvents?.includes('191393'))return false;
  const [open,close,...extra]=door.conditions||[];
+ if(isResidence(door.name)&&extra.length===0)return true;
  if(!/^\d+$/.test(open||'')||!/^\d+$/.test(close||''))return false;
  if(extra.length>=2&&session.season!=='winter'){const points=Number(extra[1]);if(!Number.isFinite(points)||(session.friendship?.[extra[0].toLowerCase()]||0)<points)return false;}
  const hhmm=Math.floor(minutes/60)*100+minutes%60;
@@ -69,5 +72,5 @@ export const residentialMaps=['JoshHouse','HaleyHouse','SamHouse','Trailer','Tra
 export function reverseDoors(outside,inside,assets,locations){const result=[];for(const w of inside.warps||[]){if(destinationPath(assets,w.name,locations)!==outside.path||!Number.isInteger(w.tx)||!Number.isInteger(w.ty)||w.tx<0||w.ty<1||w.tx>=outside.w||w.ty>=outside.h)continue;const x=w.tx,y=w.ty-1;
  let explicit=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(outside.doorAt(x+dx,y+dy))explicit=true;if(explicit)continue;
  // Reverse warp points at the outside landing tile; require adjacent building collision.
- if(!outside.blocked((x+.5)*outside.tw,(y+.5)*outside.th))continue;
- const name=inside.path.split('/').pop().replace(/\.[^.]+$/,'');result.push({x,y,name,tx:w.x,ty:w.y-1,locked:true,conditions:['900','2000'],inferred:true})}return result}
+ if(!outside.blocked((x+.5)*outside.tw,(y+.5)*outside.th)&&!isResidence(inside.path.split('/').pop()))continue;
+ const name=inside.path.split('/').pop().replace(/\.[^.]+$/,'');result.push({x,y,name,tx:w.x,ty:w.y-1,locked:!isResidence(name),conditions:isResidence(name)?[]:['900','2000'],inferred:true})}return result}

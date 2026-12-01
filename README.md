@@ -69,3 +69,6 @@ Corrige portas com horário/amizade, portas internas, consulta básica Data/Shop
 
 ### V17
 NPCs: combina dados modernos, disposições legadas e horários locais. Portas: ações e saídas reversas para residências, com horários inferidos somente quando faltam ações explícitas. Ferramentas iniciais e ações básicas, cultivo e rega persistentes. Não implementa integralmente combate, pesca, todas as condições ou a animação original das ferramentas. A inferência de portas e quadros precisa de validação com a instalação real.
+
+### V18
+Residências comuns acessíveis sem horário artificial; lojas e quartos privados conservam regras. Agendamento tolera diretivas e enum de estação. Conversas comuns exigem NPC carregado, no mapa e próximo. Eventos automáticos sem pré-condições verificáveis ou sem elenco válido são adiados; introdução é acionada separadamente. Botão NPCs exibe diagnóstico local. Eventos que dependem de condições não implementadas continuam indisponíveis. Não se garante paridade total de rotas com o jogo original.
