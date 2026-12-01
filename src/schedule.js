@@ -6,7 +6,7 @@ export function chooseSchedule(data,s,depth=0,key=null){
  if(depth>8||!data)return '';
  const day=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][((s.day||1)-1)%7],season=s.season||'spring',find=k=>data[k]??Object.entries(data).find(([x])=>x.toLowerCase()===String(k).toLowerCase())?.[1];
  const hearts=Math.min(14,Math.max(0,Math.floor((s.friendship?.[String(s.scheduleNPC||'').toLowerCase()]||0)/250))),levels=Array.from({length:hearts},(_,i)=>hearts-i),keys=key?[key]:[season+'_'+s.day,...levels.map(h=>s.day+'_'+h),String(s.day),...(s.scheduleNPC?.toLowerCase()==='pam'&&s.mailReceived?.includes('ccVault')?['bus']:[]),...(s.raining?[(s.day%2?'rain2':'rain'),'rain']:[]),...levels.map(h=>season+'_'+day+'_'+h),season+'_'+day,day,season,'spring_'+day,...levels.map(h=>season+'_spring_'+h),'spring','default'];
- for(const k of keys){let v=find(k);if(typeof v!=='string')continue;v=v.trim();
+ for(const k of keys){let v=find(k);if(typeof v!=='string'||!v.trim())continue;v=v.trim();
  let pieces=scheduleSegments(v);
  if(/^NOT\s+friendship\b/i.test(pieces[0])){const pairs=pieces.shift().trim().split(/\s+/).slice(2);let met=false;for(let i=0;i+1<pairs.length;i+=2)if((s.friendship?.[pairs[i].toLowerCase()]||0)>=Number(pairs[i+1])*250)met=true;if(met){if(String(k).toLowerCase()==='spring')continue;const result=chooseSchedule(data,s,depth+1,'spring');if(result)return result;continue}}
  else if(/^MAIL\s+/i.test(pieces[0])){const mail=pieces.shift().trim().split(/\s+/)[1];const branch=(s.mailReceived||[]).includes(mail)||(s.worldState||[]).includes(mail)?1:0;const selected=pieces[branch];if(!selected)continue;pieces=[selected,...pieces.slice(2)];}
@@ -51,7 +51,7 @@ function connection(map,dest,resolve){
 }
 export function localPlan(assets,locations,map,n,minutes,network=null){
  const resolve=name=>destinationPath(assets,name,locations);
- const {current,previous,index,phase,transit}=travelPosition(n.points,minutes,resolve,network),dest=resolve(current.location),from=resolve(previous.location);
+ if(!n.points?.length)return null;const {current,previous,index,phase,transit}=travelPosition(n.points,minutes,resolve,network),dest=resolve(current.location),from=resolve(previous.location);
  if(transit){if(transit.path!==map.path)return null;const entry=transit.entry||previous.tile||{},exit=transit.exit||current.tile||{},start=npcSpawn(map,entry.x,entry.y),target=npcSpawn(map,exit.x,exit.y),route=npcRoute(map,start,target);return {start:route.length?start:target,target,route,index:index*100+transit.index+1,endDir:current.dir,dialogue:transit.exit?null:current.dialogue,animation:transit.exit?null:current.animation}}
 
  if(phase==='departing'){
