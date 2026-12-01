@@ -1,4 +1,4 @@
-import {Assets} from './assets.js?v=3';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
+import {Assets} from './assets.js';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
 const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
 function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;}
 function resetImport(){ready=false;saved=null;assets?.dispose();assets=null;inventory=null;$('#maps').replaceChildren();$('#report').textContent='';$('#mode').textContent='Nenhum recurso carregado';controls(false)}
@@ -13,6 +13,7 @@ async function prepare(a,k){
  $('#maps').replaceChildren(...maps.map(p=>{const o=document.createElement('option');o.value=p;o.textContent=p.split('/').pop();return o}));
  $('#maps').value=a.mapPath('Farm')||maps[0];
  try{saved=await load(key)}catch(e){console.warn(e)}
+ if(k==='local'&&count===0)throw Error('Nenhum item original foi lido. '+(inventory.error||'Verifique Content/Data/Objects.xnb ou ObjectInformation.xnb.'));
  $('#mode').textContent=k==='demo'?'MODO DE TESTE — SEM ASSETS ORIGINAIS':'RECURSOS LOCAIS IMPORTADOS';
  info(`${a.files.size} recursos reconhecidos · ${maps.length} candidatos a mapa · ${count} itens`+(inventory.error?' | Aviso: '+inventory.error:''));
  ready=true;
@@ -24,7 +25,32 @@ async function importSelected(){
 }
 $('#folder').addEventListener('change',importSelected);$('#import').onclick=importSelected;
 $('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value='';working=true;controls(false);try{await prepare(await demoAssets(),'demo');$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ready)}if(ready)await start(false)};
-async function start(resume){if(working||!assets||!ready)return;working=true;controls(false);try{inventory.restore(resume?saved?.inventory:null);if(!resume){for(const id of (key==='demo'?['1','2']:['472','388','390']))inventory.add(id,5)}dialogue=new Dialogue(assets,$('#dialog'));engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden);sound=new Sound(assets);$('#inventory').hidden=true;await engine.start(resume?saved.map:$('#maps').value,resume?saved:null);inventory.draw($('#bar'));$('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;notice('Explore o mapa. Aproxime-se dos NPCs e pressione E.');}catch(e){engine?.stop();fail(e)}finally{working=false;controls(true)}}
+async function start(resume){
+ if(working||!assets||!ready)return;
+ working=true;controls(false);
+ const path=resume?saved?.map:$('#maps').value;
+ const progress=t=>{info(t);$('#loading').textContent=t;$('#loading').hidden=false};
+ try{
+  if(!path)throw Error('Selecione um mapa.');
+  progress('Abrindo '+path+'…');
+  await new Promise(requestAnimationFrame);
+  inventory.restore(resume?saved?.inventory:null);
+  if(!resume)for(const id of (key==='demo'?['1','2']:['472','388','390']))inventory.add(id,5);
+  dialogue=new Dialogue(assets,$('#dialog'));
+  engine=new Engine($('#world'),assets,dialogue,notice,()=>!$('#inventory').hidden);
+  sound=new Sound(assets);$('#inventory').hidden=true;
+  await engine.start(path,resume?saved:null,{strict:key==='local',progress});
+  inventory.draw($('#bar'));
+  $('#setup').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
+  $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'RECURSOS ORIGINAIS LOCAIS';
+  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar.');
+ }catch(e){
+  engine?.stop();sound?.close();
+  info('Não foi possível iniciar '+path+': '+(e.message||e));
+  console.error(e);
+ }finally{working=false;$('#loading').hidden=true;controls(ready)}
+}
+
 $('#start').onclick=()=>start(false);$('#resume').onclick=()=>start(true);async function persist(){if(!engine?.running)return;await save(key,{...engine.snapshot(),inventory:inventory.slots});saved=await load(key);notice('Progresso salvo neste navegador')}
 $('#save').onclick=()=>persist().catch(fail);$('#menu').onclick=async()=>{if(working)return;working=true;try{await persist()}catch(e){fail(e)}finally{engine?.stop();sound?.close();$('#game').hidden=true;$('#menu').hidden=true;$('#setup').hidden=false;working=false;controls(true)}};
 function bag(){if(!engine?.running)return;dialogue.close();$('#inventory').hidden=!$('#inventory').hidden;engine.keys.clear();if(!$('#inventory').hidden)renderBag()}
