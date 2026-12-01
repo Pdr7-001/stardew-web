@@ -54,3 +54,6 @@ Novo jogo cria perfil, tipo de fazenda, calendário, dinheiro, eventos vistos, e
 
 ### V11: menu de título
 A importação abre uma tela de título com a placa, botões, paisagem e nuvens recortados dos XNB locais Minigames/TitleButtons, Minigames/Clouds e LooseSprites/Cursors. Novo jogo e carregar save são funcionais; cooperativo ainda indisponível; sair retorna à seleção de recursos. Não é execução do binário original. A criação de personagem usa prévia de sprites e mantém as limitações da V10.
+
+### V12
+A fazenda monta primeiro as construções, incluindo uma alternativa com os sprites locais para quando Data/Buildings não decodifica. Depois são gerados os marcadores de terreno, com áreas de entrada reservadas. A estufa usa a variante danificada quando o atlas conhecido está presente. O slot V12 é separado para não reaproveitar geração antiga. Não é reprodução integral do algoritmo original; construções especiais e variantes ainda dependem dos dados importados.

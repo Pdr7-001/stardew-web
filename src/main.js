@@ -17,7 +17,7 @@ async function prepare(a,k){
  info('Lendo catálogo de itens…');inventory=new Inventory(a);const count=await inventory.load();
  $('#maps').replaceChildren(...maps.map(p=>{const o=document.createElement('option');o.value=p;o.textContent=p.split('/').pop();return o}));
  $('#maps').value=a.mapPath('Farm')||maps[0];$('#farmtype').replaceChildren(...farmTypes.filter(([id])=>a.mapPath(id)).map(([id,label])=>new Option(label,id)));
- try{saved=await load(key==='local'?'local-v10':key)}catch(e){console.warn(e)}
+ try{saved=await load(key==='local'?'local-v12':key)}catch(e){console.warn(e)}
  if(k==='local'&&count===0)inventory.error='Catálogo indisponível; é possível testar os mapas separadamente. '+(inventory.error||'Verifique Content/Data.');
  $('#mode').textContent=k==='demo'?'MODO DE TESTE — SEM ASSETS ORIGINAIS':'RECURSOS LOCAIS IMPORTADOS';
  info(`${a.files.size} recursos reconhecidos · ${maps.length} candidatos a mapa · ${count} itens`+(inventory.error?' | Aviso: '+inventory.error:''));
@@ -54,8 +54,8 @@ async function start(resume,profile=null){
   inventory.draw($('#bar'));
   title.hide();$('#loadpanel').hidden=true;$('#setup').hidden=true;$('#character').hidden=true;$('#game').hidden=false;$('#menu').hidden=false;
   $('#playmode').textContent=key==='demo'?'DEMONSTRAÇÃO — gráficos de teste':'';window.scrollTo(0,0);
-  if(key==='local'&&!resume){if(!$('#skipintro').checked)await presentIntro(assets,session,$('#intro'));else session.introSeen=true;await save('local-v10',{...engine.snapshot(),session,inventory:inventory.slots});saved=await load('local-v10')}
-  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
+  if(key==='local'&&!resume){if(!$('#skipintro').checked)await presentIntro(assets,session,$('#intro'));else session.introSeen=true;await save('local-v12',{...engine.snapshot(),session,inventory:inventory.slots});saved=await load('local-v12')}
+  notice('Mapa aberto · '+engine.map.sets.length+' texturas · '+(engine.map.structures?.length||0)+' construções · '+(engine.map.terrain?.length||0)+' elementos · '+engine.npcs.length+' NPCs · '+inventory.items.size+' itens. E para conversar ou abrir portas.'+(inventory.error?' Aviso: '+inventory.error:''));
  }catch(e){
   engine?.stop();sound?.close();$('#game').hidden=true;$('#setup').hidden=false;title.hide();
   info('Não foi possível iniciar '+path+': '+(e.message||e));
@@ -75,7 +75,7 @@ $('#openSave').onclick=()=>{$('#loadpanel').hidden=true;title.hide();$('#setup')
 $('#titleexit').onclick=()=>{title.hide();$('#loadpanel').hidden=true;$('#setup').hidden=false};
 $('#titlecoop').onclick=()=>{$('#titlemessage').textContent='Multijogador ainda não disponível neste motor.'};
 $('#titlefull').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('#titlemessage').textContent=e.message}};
-async function persist(){if(!engine?.running)return;const slot=key==='local'?'local-v10':key;await save(slot,{...engine.snapshot(),session,inventory:inventory.slots});saved=await load(slot);notice('Progresso salvo neste navegador')}
+async function persist(){if(!engine?.running)return;const slot=key==='local'?'local-v12':key;await save(slot,{...engine.snapshot(),session,inventory:inventory.slots});saved=await load(slot);notice('Progresso salvo neste navegador')}
 $('#save').onclick=()=>persist().catch(fail);$('#menu').onclick=async()=>{if(working)return;working=true;try{await persist()}catch(e){fail(e)}finally{engine?.stop();sound?.close();$('#game').hidden=true;$('#menu').hidden=true;if(key==='local'){title.show();refreshSaveCard();$('#setup').hidden=true}else $('#setup').hidden=false;working=false;controls(true)}};
 function bag(){if(!engine?.running)return;dialogue.close();$('#inventory').hidden=!$('#inventory').hidden;engine.keys.clear();if(!$('#inventory').hidden)renderBag()}
 function renderBag(){const c=$('#contents');c.replaceChildren();for(const s of inventory.slots.filter(Boolean)){const p=document.createElement('p');p.textContent=inventory.items.get(s.id).name+' × '+s.count;c.append(p)}if(!c.children.length)c.textContent='Inventário vazio';const query=$('#search').value.toLowerCase();$('#catalog').replaceChildren(...[...inventory.items.values()].filter(i=>String(i.name).toLowerCase().includes(query)).slice(0,60).map(i=>{const b=document.createElement('button');const icon=document.createElement('canvas');icon.width=icon.height=32;const label=document.createElement('span');label.textContent=i.name;b.append(icon,label);inventory.icon(icon,i).catch(console.warn);b.title=i.description||i.name;b.onclick=()=>{if(!inventory.add(i.id))notice('Inventário cheio');inventory.draw($('#bar'));renderBag()};return b}))}

@@ -4,7 +4,7 @@ export async function loadTerrain(assets,session,map){
  const markers=terrainFor(session,map),sprites=[];
  let wild={};if(assets.has('data/wildtrees.json'))try{wild=await assets.json('data/wildtrees.json')}catch(e){console.warn(e)}
  const image=async p=>{const path=assets.texture(p);if(!path)return null;try{return await assets.image(path)}catch{return null}};
- const objects=await image('Maps/springobjects'),features=await image('TileSheets/terrainFeatures'),bushes=await image('TileSheets/bushes');
+ const objects=await image('Maps/springobjects'),features=await image('TileSheets/grass')||await image('TerrainFeatures/grass')||await image('TileSheets/terrainFeatures'),bushes=await image('TileSheets/bushes');
  const trees=new Map();
  for(const t of markers){let img,sx=0,sy=0,w=16,h=16;
  if(t.kind==='tree'){
@@ -17,8 +17,8 @@ export async function loadTerrain(assets,session,map){
  }else if(t.kind==='grass'){img=features;sx=t.variant*16;sy=t.blue?80:0}
  else if(t.kind==='bush'){img=bushes;w=t.size===0?48:t.size===1?32:16;h=32;sx=t.size===0?0:t.size===1?48:80}
  if(!img||sx+w>img.width||sy+h>img.height)continue;
- const x=(t.x+.5)*map.tw-w/2,y=(t.y+1)*map.th-h;
- sprites.push({...t,image:img,sx,sy,w,h,drawX:x,drawY:y,sortY:(t.y+1)*map.th,solid:t.kind!=='grass'});
+ const x=t.kind==='clump'?t.x*map.tw:(t.x+.5)*map.tw-w/2,y=(t.y+(t.kind==='clump'?2:1))*map.th-h;
+ sprites.push({...t,image:img,sx,sy,w,h,drawX:x,drawY:y,sortY:(t.y+(t.kind==='clump'?2:1))*map.th,solid:t.kind!=='grass'});
  }return sprites;
 }
 export function drawTerrain(ctx,a,cam){crop(ctx,a.image,a.sx,a.sy,a.w,a.h,Math.round(a.drawX-cam.x),Math.round(a.drawY-cam.y))}
