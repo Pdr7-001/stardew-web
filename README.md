@@ -45,3 +45,6 @@ Para criar outro repositório em outra conta, o script `bash scripts/publish.sh`
 ## Limites reais
 
 Não implementa todos os formatos XNB ou modelos personalizados; StardewXnbHack + SMAPI é alternativa. Não implementa a lógica proprietária, agricultura, quests, eventos, agenda dos NPCs, casamento, combate, relógio, multiplayer, todos os tipos de mapas/portas, shaders ou saves oficiais. NPCs são posicionados experimentalmente perto da entrada, não segundo as agendas originais. O desenho do fazendeiro é aproximado e não compõe roupas/cabelo. A interface de diálogo não é a original; comandos condicionais não são interpretados. As strings embutidas de localização podem aparecer sem resolução. Catálogo é experimental, não uma economia fiel. Áudio XACT não é decodificado: só arquivos WAV/OGG/MP3/M4A que o usuário já tenha preparado. Nem todas as propriedades xTile têm equivalente. O nome Stardew Valley é usado apenas para indicar compatibilidade pretendida.
+
+### Importação compactada (V8)
+Selecione um RAR, ZIP ou 7Z local sem senha no menu. O worker WebAssembly lê e descompacta os recursos sem enviar o jogo ao servidor. A extração integral pode exigir bastante RAM, principalmente em arquivos grandes; se falhar, compacte somente Content. Limites: 768 MiB de entrada, 1,5 GiB descompactado. Não executa DLL/EXE. A opção de pasta continua disponível.

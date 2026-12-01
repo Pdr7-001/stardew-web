@@ -26,3 +26,7 @@ const buf=new Uint8Array(10+data.length);buf.set([88,78,66,119,5,0]);new DataVie
 const {decodeXnb}=await import(pathToFileURL(resolve(source,'xnb.js')));
 const result=await decodeXnb(new Blob([buf]));assert.equal(result.type,'json');assert.equal(result.data,'local decoder test');
 console.log('Versioned deployment and real XNB decoder smoke test passed');
+
+await readFile(resolve(root,'vendor/archive/worker-bundle.js'));
+const wasm=await readFile(resolve(root,'vendor/archive/libarchive.wasm'));assert.equal(WebAssembly.validate(wasm),true);
+const {wrap,proxy}=await import(pathToFileURL(resolve(root,'vendor/archive/comlink.mjs')));assert.equal(typeof wrap,'function');assert.equal(typeof proxy,'function');

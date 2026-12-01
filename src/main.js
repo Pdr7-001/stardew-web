@@ -1,6 +1,7 @@
+import {unpackArchive} from './archive.js';
 import {Assets} from './assets.js';import {Inventory} from './inventory.js';import {Dialogue} from './dialogue.js';import {Engine} from './engine.js';import {Sound} from './audio.js';import {demoAssets} from './demo.js';import {load,save} from './save.js';
 const $=s=>document.querySelector(s);let assets=null,inventory,dialogue,engine,sound,key='local',saved=null,working=false,ready=false;const info=t=>$('#info').textContent=t,notice=t=>$('#notice').textContent=t;const fail=e=>{console.error(e);($('#game').hidden?info:notice)(e.message||String(e))};
-function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;}
+function controls(on){const enabled=!!on&&ready&&!working;$('#start').disabled=!enabled;$('#maps').disabled=!enabled;$('#resume').disabled=!enabled||!saved||!assets?.has(saved.map);$('#demo').disabled=working;$('#folder').disabled=working;$('#import').disabled=working;$('#archive').disabled=working;}
 function resetImport(){ready=false;saved=null;assets?.dispose();assets=null;inventory=null;$('#maps').replaceChildren();$('#report').textContent='';$('#mode').textContent='Nenhum recurso carregado';controls(false)}
 async function prepare(a,k){
  assets=a;key=k;saved=null;const maps=a.maps();
@@ -21,12 +22,18 @@ async function prepare(a,k){
  ready=true;
 }
 async function importSelected(){
- if(working)return;const files=Array.from($('#folder').files||[]);resetImport();if(!files.length){info('Selecione uma pasta primeiro.');return}
+ if(working)return;const files=Array.from($('#folder').files||[]);$('#archive').value='';resetImport();if(!files.length){info('Selecione uma pasta primeiro.');return}
  working=true;controls(false);info('Analisando '+files.length+' arquivos selecionados…');
  try{await prepare(new Assets(files),'local')}catch(e){fail(e)}finally{working=false;controls(ready)}
 }
 $('#folder').addEventListener('change',importSelected);$('#import').onclick=importSelected;
-$('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value='';working=true;controls(false);try{await prepare(await demoAssets(),'demo');$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ready)}if(ready)await start(false)};
+$('#archive').addEventListener('change',async()=>{
+ if(working)return;const file=$('#archive').files[0];if(!file)return;
+ $('#folder').value='';resetImport();working=true;controls(false);
+ try{const files=await unpackArchive(file,info);await prepare(new Assets(files),'local')}
+ catch(e){fail(e)}finally{working=false;controls(ready)}
+});
+$('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value='';$('#archive').value='';working=true;controls(false);try{await prepare(await demoAssets(),'demo');$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ready)}if(ready)await start(false)};
 async function start(resume){
  if(working||!assets||!ready)return;
  working=true;controls(false);
