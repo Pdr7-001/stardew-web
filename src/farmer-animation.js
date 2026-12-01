@@ -5,7 +5,7 @@ const offsets={0:[0,1],1:[0,2],2:[0,2],6:[0,1],7:[0,2],8:[0,2],12:[0,0],13:[0,1]
 export function frameRect(frame){return {sx:frame%6*16,sy:Math.floor(frame/6)*32}}
 export function walkingPose(dir,phase,moving){const d=idle[dir]??0,step=moving?[1,0,2,0][Math.floor(phase*7)%4]:0;return {frame:d+step,flip:dir===2,secondary:false,dy:0}}
 export function farmerLayers(profile,dir,pose,hairWidth=256){const frame=pose.frame,{sx,sy}=frameRect(frame),[fx,fy]=offsets[frame]||[0,0],shirt=Math.max(0,Number(profile?.shirt)||0),hair=Math.max(0,Number(profile?.hair)||0),female=profile?.gender==='female',shirtX=shirt*8%128,shirtY=Math.floor(shirt*8/128)*32+([0,8,16,24][dir]??0),cols=Math.max(1,Math.floor(hairWidth/16)),hairY=Math.floor(hair/cols)*96+([0,32,32,64][dir]??0);
- return {body:[sx,sy,16,32,0,0],pants:[sx+(female?96:0),sy,16,32,0,0],shirt:[shirtX,shirtY,8,8,4+fx,14+fy],dye:[shirtX+128,shirtY,8,8,4+fx,14+fy],hair:[hair%cols*16,hairY,16,32,fx,fy+(dir===3?1:0)+(female&&hair<16?1:!female&&hair>=16?-1:0)],arm:[sx+(pose.secondary?192:96),sy,16,32,0,0]}}
+ return {body:[sx,sy,16,32,0,0],pants:[sx+(female?96:0),sy,16,32,0,0],shirt:[shirtX,shirtY,8,8,4+(dir===2?-fx:fx),14+fy],dye:[shirtX+128,shirtY,8,8,4+(dir===2?-fx:fx),14+fy],hair:[hair%cols*16,hairY,16,32,fx,fy+(dir===3?1:0)+(female&&hair<16?1:!female&&hair>=16?-1:0)],arm:[sx+(pose.secondary?192:96),sy,16,32,0,0]}}
 const swing=[[66,67,68,69,70],[48,49,50,51,52],[48,49,50,51,52],[36,37,38,63,62]];
 const water=[[54,54,55,25],[58,58,59,45],[58,58,59,45],[62,62,63,46]];
 const sweep=[[24,25,26,27,28,29],[30,31,32,33,34,35],[30,31,32,33,34,35],[36,37,38,39,40,41]];
@@ -14,3 +14,6 @@ export function actionPose(seq,elapsed){let i=0,t=Math.max(0,elapsed);while(i<se
 export function startTool(id,dir,t,target,mapPath,slot){return {id,sequence:toolSequence(id,dir),start:t,target,mapPath,slot,hit:false}}
 export function tickTool(action,t,impact){if(!action)return null;const elapsed=Math.max(0,t-action.start);if(!action.hit&&elapsed>=action.sequence.hit){action.hit=true;action.result=impact(action)}return elapsed>=action.sequence.duration?null:action}
 export function toolArtPose(seq,elapsed,id){const p=actionPose(seq,elapsed),right=seq.dir===1||seq.dir===2,sign=seq.dir===2?-1:1,watering=id==='T:WateringCan';if(watering)return {x:right?sign*12:0,y:seq.dir===3?-28:seq.dir===0?0:-12,angle:right?sign*.35:0};const a=[-1.6,-.8,.65,1.25,1.25,1.1][p.index]??1;return {x:right?sign*(p.index<2?8:16):0,y:seq.dir===3?(p.index<2?-35:-22):seq.dir===0?(p.index<2?-30:3):p.index<2?-30:-8,angle:sign*a}}
+
+const toolBase={'T:Hoe':21,'T:Pickaxe':105,'T:Axe':189,'T:WateringCan':273};
+export function toolAtlasFrame(id,dir,step,width,height){const base=toolBase[id],cols=Math.floor(width/16);if(base==null||!cols)return null;const water=id==='T:WateringCan',offset=(water?[0,2,2,4]:[0,2,2,3])[dir]??0,advance=!water&&(dir===3&&step>=1||dir===0&&step>=2)?1:0,index=base+offset+advance,sx=index%cols*16,sy=Math.floor(index/cols)*16;if(sy+32>height)return null;return {sx,sy,w:16,h:32,flip:dir===2}}

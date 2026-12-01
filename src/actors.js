@@ -1,3 +1,4 @@
+import {recoloredBody} from './clothing.js';
 import {walkingPose,farmerLayers} from './farmer-animation.js';
 import {spriteFrames} from './sprites.js';
 // Interpret local character data; no invented village population.
@@ -8,7 +9,7 @@ export function farmerFrame(dir,phase,moving){const row=dir===3?2:dir===0?0:1;re
 export function farmAnchor(map,locations){const prop=Object.entries(map.properties||{}).find(([k])=>k.toLowerCase()==='farmhouseentry')?.[1];return point(prop)||point(locations?.Farm?.DefaultArrivalTile)||{x:64,y:15}}
 export function crop(ctx,image,sx,sy,w,h,x,y){if(!image||sx<0||sy<0||sx+w>image.width||sy+h>image.height)return false;ctx.drawImage(image,sx,sy,w,h,x,y,w,h);return true}
 export function drawFarmer(ctx,parts,dir,phase,moving,x,y,pose=null){
- const {body,pants,shirt,hair}=parts,profile=parts.profile||{};pose=pose||walkingPose(dir,phase,moving);const l=farmerLayers(profile,dir,pose,hair?.width);
+ const {pants,shirt,hair}=parts,profile=parts.profile||{},body=recoloredBody(parts.body,shirt,profile.shirt);pose=pose||walkingPose(dir,phase,moving);const l=farmerLayers(profile,dir,pose,hair?.width);
  ctx.save();ctx.translate(x,y+(pose.dy||0));if(pose.flip){ctx.translate(16,0);ctx.scale(-1,1)}
  const draw=(img,r)=>crop(ctx,img,...r);
  if(!draw(body,l.body)){ctx.restore();return false}
