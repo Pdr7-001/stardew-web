@@ -6,7 +6,7 @@ export function rect(value){if(typeof value==='string'){const a=value.trim().spl
 export function structureGeometry(id,data,image,base,doorAnchor){
  const house=id==='Farmhouse',green=id==='Greenhouse',bin=id==='Shipping Bin';
  const size=point(data?.Size)||(house?{x:9,y:5}:green?{x:7,y:6}:{x:2,y:1});
- const door=point(data?.HumanDoor)||(house?{x:5,y:4}:green?{x:3,y:5}:{x:-1,y:-1});
+ const rawDoor=point(data?.HumanDoor);const door=rawDoor&&rawDoor.x>=0&&rawDoor.y>=0?rawDoor:(house?{x:5,y:4}:green?{x:3,y:5}:{x:-1,y:-1});
  let r=rect(data?.SourceRect);
  if(house&&(!r||r.h>160)&&image.width>=160&&image.height>=144)r={x:0,y:0,w:160,h:144};
  // The greenhouse is ruined until repaired. Its legacy atlas stores the ruined frame below the intact one.
@@ -16,8 +16,8 @@ export function structureGeometry(id,data,image,base,doorAnchor){
  const offset=point(data?.DrawOffset)||{x:0,y:0};
  const legacyHouse=house&&!data;
  const x=legacyHouse?base.x*16-96:tile.x*16+offset.x,y=legacyHouse?base.y*16-110:(tile.y+size.y)*16-r.h+offset.y;
- const target=data?.NonInstancedIndoorLocation||data?.IndoorMap||(house?'FarmHouse':green?'Greenhouse':null);
- return {id,image,sx:r.x,sy:r.y,w:r.w,h:r.h,x,y,sortY:(tile.y+size.y+(Number(data?.SortTileOffset)||0))*16,tile,size,door:target&&door.x>=0&&door.y>=0?{x:tile.x+door.x,y:tile.y+door.y,name:target,entry:true,locked:green}:null,collision:data?.CollisionMap,overlays:[]};
+ const target=house?'FarmHouse':green?'Greenhouse':null;
+ return {id,image,sx:r.x,sy:r.y,w:r.w,h:r.h,x,y,sortY:(tile.y+size.y+(Number(data?.SortTileOffset)||0))*16,tile,size,door:target&&(house||door.x>=0&&door.y>=0)?{x:house?base.x:tile.x+door.x,y:house?base.y:tile.y+door.y,name:target,entry:true,locked:green}:null,collision:data?.CollisionMap,overlays:[]};
 }
 export async function buildFarm(assets,map,definitions={}){
  const pos=farmPositions(map),structures=[],warnings=[];
