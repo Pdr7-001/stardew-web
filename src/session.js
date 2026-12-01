@@ -32,7 +32,7 @@ export function generateTerrain(map,seed){
  if(marker.kind==='clump'&&[ [1,0],[0,1],[1,1] ].some(([dx,dy])=>reserved(map,x+dx,y+dy)||map.blocked((x+dx+.5)*map.tw,(y+dy+.5)*map.th)))continue;out.push({...marker,x,y,variant:Math.floor(rand()*3)});
  }return out;
 }
-export function terrainFor(session,map){if(!Object.hasOwn(session.terrain,map.path))session.terrain[map.path]=generateTerrain(map,session.seed);return session.terrain[map.path].filter(t=>!reserved(map,t.x,t.y))}
+export function terrainFor(session,map){if(!Object.hasOwn(session.terrain,map.path))session.terrain[map.path]=generateTerrain(map,session.seed);const terrain=session.terrain[map.path];for(let i=terrain.length-1;i>=0;i--){const t=terrain[i],span=t.kind==='clump'?2:1;let conflict=false;for(let dy=0;dy<span;dy++)for(let dx=0;dx<span;dx++)if(reserved(map,t.x+dx,t.y+dy))conflict=true;if(conflict)terrain.splice(i,1)}return terrain}
 export function dialogueKey(data,name,session){
  const s=session||newSession(),met=Boolean(s.met?.[name.toLowerCase()]),weekday=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][(s.day-1)%7];
  const season=s.season||'spring';const candidates=[...(!met?['Introduction']:[]),season+'_'+s.day,String(s.day),season+'_'+weekday,weekday,'Default'];
