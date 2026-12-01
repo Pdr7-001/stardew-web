@@ -75,3 +75,5 @@ Residências comuns acessíveis sem horário artificial; lojas e quartos privado
 
 ### V19
 Corrige a composição de roupas (quatro direções, posição da camisa, camada de cor e calças por gênero), usa quadros de ação do atlas local para ferramentas e aplica o efeito apenas no impacto. Recupera moradores comuns ausentes usando mapas e horários importados, separa NPCs sobrepostos e mantém diálogos ligados a atores visíveis. Coordenadas residenciais ausentes usam entrada caminhável; trajetos entre mapas e animação da ferramenta empunhada ainda aproximados.
+
+A revisão V19 também calcula fases de saída e chegada entre mapas a partir dos horários locais (tempo de deslocamento aproximado). G oferece o item selecionado ao NPC próximo, usando Data/NPCGiftTastes, limites diários e semanais e reação local. A ação de ferramenta altera o terreno uma única vez, no quadro de impacto.
