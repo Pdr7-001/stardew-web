@@ -5,10 +5,11 @@ export function chooseSchedule(data,s,depth=0,key=null){
  const day=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][((s.day||1)-1)%7],season=s.season||'spring',find=k=>data[k]??Object.entries(data).find(([x])=>x.toLowerCase()===String(k).toLowerCase())?.[1];
  const keys=key?[key]:[season+'_'+s.day,String(s.day),season+'_'+day,day,season,'default','spring'];
  for(const k of keys){let v=find(k);if(typeof v!=='string')continue;v=v.trim();
- const go=/^GOTO\s+(\S+)$/i.exec(v);if(go){const result=chooseSchedule(data,s,depth+1,go[1]);if(result)return result;continue}
- // Conditional schedule prefixes have their own slash-separated branches.
- const mail=/^MAIL\s+(\S+)\/(.+)$/is.exec(v);if(mail){const branches=mail[2].split('/'),received=(s.mailReceived||[]).includes(mail[1]);const branch=received?branches[0]:branches[1];if(branch){const target=branch.replace(/^GOTO\s+/i,'');const result=chooseSchedule(data,s,depth+1,target);if(result)return result}const tail=branches.filter(x=>/^a?\d{1,4}\s/i.test(x)).join('/');if(tail)return tail;continue}
- const not=/^NOT\s+(.+?)\/(.+)$/is.exec(v);if(not){const tail=not[2].split('/').filter(x=>/^a?\d{1,4}\s/i.test(x)).join('/');if(tail)return tail;continue}
+ let pieces=v.split(/\/(?=(?:a?\d{1,4}\s|GOTO\b|MAIL\b|NOT\b))/i);
+ if(/^NOT\s+friendship\b/i.test(pieces[0])){const pairs=pieces.shift().trim().split(/\s+/).slice(2);let met=false;for(let i=0;i+1<pairs.length;i+=2)if((s.friendship?.[pairs[i].toLowerCase()]||0)>=Number(pairs[i+1])*250)met=true;if(met){if(String(k).toLowerCase()==='spring')continue;const result=chooseSchedule(data,s,depth+1,'spring');if(result)return result;continue}}
+ else if(/^MAIL\s+/i.test(pieces[0])){const mail=pieces.shift().trim().split(/\s+/)[1];if((s.mailReceived||[]).includes(mail))pieces.shift();}
+ v=pieces.join('/');
+ const go=/^GOTO\s+(\S+)/i.exec(v);if(go){const target=go[1].split('/')[0];if(target.toLowerCase()==='no_schedule')return '';const result=chooseSchedule(data,s,depth+1,target.toLowerCase()==='season'?season:target);if(result)return result;continue}
  if(/^a?\d{1,4}\s/i.test(v))return v;
  }return '';
 }

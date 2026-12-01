@@ -43,7 +43,7 @@ export function doorAllowed(door,minutes=360,session={}){
  if(!door.locked)return true;
  if(door.entry)return false;if(door.name?.toLowerCase()==='seedshop'&&(session.day||0)%7===3&&!session.seenEvents?.includes('191393'))return false;
  const [open,close,...extra]=door.conditions||[];
- if(isResidence(door.name)&&extra.length===0)return true;
+ if(isResidence(door.name)&&(extra.length===0||extra.length===2&&Number(extra[1])===0))return true;
  if(!/^\d+$/.test(open||'')||!/^\d+$/.test(close||''))return false;
  if(extra.length>=2&&session.season!=='winter'){const points=Number(extra[1]);if(!Number.isFinite(points)||(session.friendship?.[extra[0].toLowerCase()]||0)<points)return false;}
  const hhmm=Math.floor(minutes/60)*100+minutes%60;

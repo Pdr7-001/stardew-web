@@ -17,7 +17,7 @@ export class EventPlayer{
  const setView=(x,y)=>{e.eventCamera=Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0?{x:x*e.map.tw,y:y*e.map.th}:null};setView(...ev.view);
  for(const [cmd,...args] of ev.commands){if(!e.running)return false;const c=cmd.toLowerCase(),a=actors.get(args[0]?.toLowerCase());
  if(c==='end'){if(args[0]==='beginGame')this.beginGame=true;break;}
- if(c==='speak'||c==='textabovehead'){if(!a||a!==e.player&&!presentNPC(a,e.map))return false;if(a!==e.player){e.eventCamera={x:a.x,y:a.y-12}}await this.text(args[0]||'',args.slice(1).join(' '));continue}
+ if(c==='speak'||c==='textabovehead'){if(!a||a!==e.player&&(!presentNPC(a,e.map)||e.map.npcOccluded?.(a.x,a.y)))return false;if(a!==e.player){e.eventCamera={x:a.x,y:a.y-12}}await this.text(args[0]||'',args.slice(1).join(' '));continue}
  if(c==='message'){await this.text('',args.join(' '));continue}
  if(c==='pause'){await sleep(Number(args[0]));continue}
  if(c==='facedirection'&&a){a.dir=direction(Number(args[1]));continue}
