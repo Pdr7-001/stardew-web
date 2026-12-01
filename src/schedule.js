@@ -1,4 +1,4 @@
-import {transitAt} from './npc-network.js';
+import {transitAt,transitWeights} from './npc-network.js';
 import {direction} from './actors.js';
 import {destinationPath} from './world.js';
 export function scheduleSegments(text){return String(text||'').match(/(?:"(?:[^"\\]|\\.)*"|[^/"])+/g)?.map(x=>x.trim()).filter(Boolean)||[]}
@@ -27,19 +27,19 @@ export function findPath(map,start,end,limit=20000){
  const first=k(start.x,start.y),last=k(end.x,end.y),prev=new Map([[first,-1]]),queue=[first];
  for(let i=0;i<queue.length&&i<limit;i++){const n=queue[i];if(n===last){const out=[];let at=n;while(at!==first){out.push({x:at%map.w,y:Math.floor(at/map.w)});at=prev.get(at)}return out.reverse()}
  const x=n%map.w,y=Math.floor(n/map.w);
- for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const X=x+dx,Y=y+dy,z=k(X,Y);if(!valid(X,Y)||prev.has(z)||map.blocked((X+.5)*map.tw,(Y+.5)*map.th))continue;prev.set(z,n);queue.push(z)}
+ for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const X=x+dx,Y=y+dy,z=k(X,Y);if(!valid(X,Y)||prev.has(z)||(map.npcBlocked?map.npcBlocked((X+.5)*map.tw,(Y+.5)*map.th):map.blocked((X+.5)*map.tw,(Y+.5)*map.th)))continue;prev.set(z,n);queue.push(z)}
  }return [];
 }
 export function scheduledPosition(points,minutes){let i=0;while(i+1<points.length&&points[i+1].time<=minutes)i++;return {current:points[i],previous:points[Math.max(0,i-1)],index:i}}
-export function npcFrame(a,time){if(!a.moving&&a.activityFrames?.length){const i=a.activityFrames[Math.floor(time/180)%a.activityFrames.length],cols=Math.max(1,Math.floor(a.image.width/a.w));return {sx:i%cols*a.w,sy:Math.floor(i/cols)*a.h}}const row=[0,1,3,2][a.dir]??0,frame=a.moving?[0,1,2,3][Math.floor(time/125)%4]:0;return {sx:frame*a.w,sy:row*a.h}}
+export function npcFrame(a,time){if(!a.moving&&a.activityFrames?.length){const i=a.activityFrames[Math.floor(time/180)%a.activityFrames.length],cols=Math.max(1,Math.floor(a.image.width/a.w));return {sx:i%cols*a.w,sy:Math.floor(i/cols)*a.h}}const row=[0,1,3,2][a.dir]??0,frame=a.moving?[0,1,2,3][Math.floor(time/125)%4]:0,cols=Math.max(1,Math.floor((a.image?.width||a.w*4)/a.w)),i=row*4+frame;return {sx:i%cols*a.w,sy:Math.floor(i/cols)*a.h}}
 export function advanceNPC(a,dt,map){if(!a.route?.length){a.moving=false;return}const n=a.route[0],x=(n.x+.5)*map.tw,y=(n.y+.5)*map.th,dx=x-a.x,dy=y-a.y,d=Math.hypot(dx,dy),step=40*dt;a.moving=true;a.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:2):(dy>0?0:3);if(d<=step){a.x=x;a.y=y;a.route.shift();if(!a.route.length){a.moving=false;a.dir=a.endDir??a.dir}}else{a.x+=dx/d*step;a.y+=dy/d*step}}
-export async function loadSchedules(assets,homes,session){return Promise.all(homes.map(async h=>{let data={},errors=[];for(const name of [h.name,...(h.formerNames||[])]){const p='characters/schedules/'+name+'.json';for(const path of [p,p.replace('.json','.pt-br.json')])if(assets.has(path))try{Object.assign(data,await assets.json(path))}catch(e){errors.push(e.message);console.warn(path,e)}if(Object.keys(data).length)break}const raw=chooseSchedule(data,{...session,scheduleNPC:h.name}),points=parseSchedule(raw,h);return {...h,points,scheduleStatus:raw==='NO_SCHEDULE'?'inactive':points.length>1?'scheduled':raw?'home-only':errors.length?'decode-error':Object.keys(data).length?'no-matching-day':'no-file',scheduleErrors:errors}}))}
+export async function loadSchedules(assets,homes,session,locations={}){return Promise.all(homes.map(async h=>{let data={},errors=[];for(const name of [h.name,...(h.formerNames||[])]){const p='characters/schedules/'+name+'.json';for(const path of [p,p.replace('.json','.pt-br.json')])if(assets.has(path))try{Object.assign(data,await assets.json(path))}catch(e){errors.push(e.message);console.warn(path,e)}if(Object.keys(data).length)break}const raw=chooseSchedule(data,{...session,scheduleNPC:h.name}),points=resolveSchedulePoints(parseSchedule(raw,h),data,h,assets,locations,session);return {...h,points,scheduleStatus:raw==='NO_SCHEDULE'?'inactive':points.length>1?'scheduled':raw?'home-only':errors.length?'decode-error':Object.keys(data).length?'no-matching-day':'no-file',scheduleErrors:errors}}))}
 export function travelPosition(points,minutes,resolve,network=null){
  let current=points[0],previous=current,index=0,phase='stationary',transit=null;
  for(let i=1;i<points.length;i++){const next=points[i],prior=current,from=resolve(prior.location),to=resolve(next.location),cross=!!from&&!!to&&from!==to;if(!to)continue;const edges=cross&&network?network.route(from,to):[];
- const dist=Math.abs((next.tile?.x||0)-(prior.tile?.x||0))+Math.abs((next.tile?.y||0)-(prior.tile?.y||0)),travel=cross?Math.max(20,edges.length*10+10):Math.max(5,Math.min(35,Math.ceil(dist*.6))),start=next.arrive?Math.max(prior.time,next.time-travel):next.time;
+ const dist=Math.abs((next.tile?.x||0)-(prior.tile?.x||0))+Math.abs((next.tile?.y||0)-(prior.tile?.y||0)),weights=edges.length?transitWeights(edges,prior.tile,next.tile):null,travel=cross?(weights?weights.reduce((a,b)=>a+b,0):20):Math.max(5,Math.min(60,Math.ceil(dist*.65))),start=next.arrive?Math.max(prior.time,next.time-travel):next.time;
  if(minutes<start)break;previous=prior;current=next;index=i;const switchAt=cross?start+Math.min(10,travel/2):start;
- phase=cross&&minutes<switchAt?'departing':minutes<start+travel?'arriving':'stationary';transit=edges.length&&minutes<start+travel?transitAt(edges,(minutes-start)/travel):null;
+ phase=cross&&minutes<switchAt?'departing':minutes<start+travel?'arriving':'stationary';transit=edges.length&&minutes<start+travel?transitAt(edges,(minutes-start)/travel,weights):null;
  }
  return {current,previous,index,phase,transit};
 }
@@ -52,7 +52,7 @@ function connection(map,dest,resolve){
 export function localPlan(assets,locations,map,n,minutes,network=null){
  const resolve=name=>destinationPath(assets,name,locations);
  if(!n.points?.length)return null;const {current,previous,index,phase,transit}=travelPosition(n.points,minutes,resolve,network),dest=resolve(current.location),from=resolve(previous.location);
- if(transit){if(transit.path!==map.path)return null;const entry=transit.entry||previous.tile||{},exit=transit.exit||current.tile||{},start=npcSpawn(map,entry.x,entry.y),target=npcSpawn(map,exit.x,exit.y),route=npcRoute(map,start,target);return {start:route.length?start:target,target,route,index:index*100+transit.index+1,endDir:current.dir,dialogue:transit.exit?null:current.dialogue,animation:transit.exit?null:current.animation}}
+ if(transit){if(transit.path!==map.path)return null;const entry=transit.entry||previous.tile||{},exit=transit.exit||current.tile||{},start=npcSpawn(map,entry.x,entry.y),target=npcSpawn(map,exit.x,exit.y),route=npcRoute(map,start,target),placed=routeProgress(map,start,route,transit.progress||0);return {start:route.length?placed.start:target,target,route:placed.route,index:index*100+transit.index+1,endDir:current.dir,dialogue:transit.exit?null:current.dialogue,animation:transit.exit?null:current.animation}}
 
  if(phase==='departing'){
   if(from!==map.path)return null;
@@ -66,7 +66,7 @@ export function localPlan(assets,locations,map,n,minutes,network=null){
  const route=npcRoute(map,start,target);return {start:route.length?start:target,target,route,index,endDir:current.dir,dialogue:current.dialogue,animation:current.animation};
 }
 
-export async function recoverScheduleHomes(assets,homes,session,excluded=new Set()){const known=new Map(homes.map(h=>[h.name.toLowerCase(),h]));for(const p of assets.keys('characters/schedules/','.json')){const name=p.split('/').pop().replace(/(?:\.pt-br)?\.json$/,'');if(name.includes('.')||known.has(name)||excluded.has(name))continue;if(!assets.has('characters/'+name+'.png')||(!assets.has('characters/dialogue/'+name+'.json')&&!assets.has('characters/dialogue/'+name+'.pt-br.json')))continue;try{const d=await assets.json(p),text=chooseSchedule(d,session)||Object.values(d).find(v=>typeof v==='string'&&/^\d/.test(v));const m=/(?:^|\/)a?\d+\s+(\S+)\s+(-?\d+)\s+(-?\d+)\s+([0-3])/.exec(text||'');if(m)known.set(name,{name,location:m[1],tile:{x:+m[2],y:+m[3]},dir:direction(+m[4]),texture:name,w:16,h:32,appearances:[]})}catch(e){console.warn(p,e)}}return [...known.values()]}
+export async function recoverScheduleHomes(assets,homes,session,excluded=new Set()){const known=new Map(homes.map(h=>[h.name.toLowerCase(),h]));for(const p of assets.keys('characters/schedules/','.json')){const name=p.split('/').pop().replace(/(?:\.pt-br)?\.json$/,'');if(name.includes('.')||known.has(name)||excluded.has(name)||/^(leo|leomainland|krobus|dwarf|sandy|birdie|professorsnail|qi|marlon|gil|wizard|bouncer)$/.test(name))continue;if(!assets.has('characters/'+name+'.png')&&!assets.keys('characters/','.png').some(p=>p.split('/').length===2&&p.split('/').pop().startsWith(name+'_')))continue;try{const d=await assets.json(p),text=chooseSchedule(d,session)||Object.values(d).find(v=>typeof v==='string'&&/^(?:a?\d|NOT\s|MAIL\s)/i.test(v));const m=/(?:^|\/)a?\d+\s+(\S+)\s+(-?\d+)\s+(-?\d+)(?:\s+([0-3])(?=\s|\/|$))?/.exec(text||'');if(m)known.set(name,{name,location:m[1],tile:{x:+m[2],y:+m[3]},dir:direction(m[4]==null?2:+m[4]),texture:name,w:16,h:32,appearances:[]})}catch(e){console.warn(p,e)}}return [...known.values()]}
 
 // Respect schedule coordinates, but prefer nearby walkable ground not hidden behind an opaque foreground tile.
 export function npcSpawn(map,x,y){const base=map.spawn(x,y);if(!map.npcOccluded||!map.npcOccluded(base.x,base.y))return base;for(let r=1;r<=3;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const px=(Math.floor(base.x/map.tw)+dx+.5)*map.tw,py=(Math.floor(base.y/map.th)+dy+.5)*map.th;if(!map.blocked(px,py)&&!map.warpAt(px,py)&&!map.npcOccluded(px,py))return {x:px,y:py}}return base}
@@ -76,3 +76,11 @@ export function nearbyNPC(player,map,actors,radius=26){return actors.filter(a=>p
 export function npcRoute(map,start,end){const tile=p=>({x:Math.floor(p.x/map.tw),y:Math.floor(p.y/map.th)});return findPath(map,tile(start),tile(end))}
 
 export function activityFrames(data,name){if(!name)return [];const v=data?.[name]??Object.entries(data||{}).find(([k])=>k.toLowerCase()===name.toLowerCase())?.[1];if(typeof v!=='string')return [];const part=v.split('/')[1]||v.split('/')[0];return part.trim().split(/\s+/).filter(x=>/^\d+$/.test(x)).map(Number)}
+
+export function resolveSchedulePoints(points,data,home,assets,locations,session){
+ const defaultRaw=chooseSchedule(data,session,0,'default')||chooseSchedule(data,session,0,'spring'),defaultPoints=parseSchedule(defaultRaw,home),last=defaultPoints.at(-1);
+ return points.map(p=>{let v=p;if(p.animation===home.name?.toLowerCase()+'_sleep'&&last&&last!==defaultPoints[0]&&!last.animation?.endsWith('_sleep'))v={...p,location:last.location,tile:last.tile,dir:last.dir};if(destinationPath(assets,v.location,locations))return v;
+ const replacement=Object.entries(data).find(([k])=>k.toLowerCase()===String(v.location).toLowerCase()+'_replacement')?.[1];if(typeof replacement==='string'){const [loc,x,y,d]=replacement.trim().split(/\s+/);if(destinationPath(assets,loc,locations)&&Number.isInteger(+x)&&Number.isInteger(+y))return {...v,location:loc,tile:{x:+x,y:+y},dir:direction(Number(d))}}
+ return v});
+}
+export function routeProgress(map,start,route,progress){if(!route.length)return {start,route};const i=Math.min(route.length-1,Math.max(0,Math.floor(route.length*Math.max(0,Math.min(.999,progress)))));if(i===0)return {start,route};const p=route[i-1];return {start:{x:(p.x+.5)*map.tw,y:(p.y+.5)*map.th},route:route.slice(i)}}

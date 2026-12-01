@@ -86,3 +86,6 @@ A composição também recolore as três amostras de manga a partir da camisa es
 Rotinas: prioridade de datas e amizade, diretivas MAIL/NOT/GOTO, localização inicial às 0h, retorno à cama, e seleção de diálogos sazonais. Grafo de mapas usa warps da instalação para simular deslocamento por cenários intermediários, com duração aproximada. Animações de atividade são lidas de Data/animationDescriptions. Diagnóstico distingue rotinas disponíveis de arquivos ausentes e erros. Não cria multidões artificiais; locais inacessíveis e condições desconhecidas ainda exigem revisão. Nenhuma textura ou arquivo do jogo é distribuído.
 
 As conexões explícitas prevalecem sobre caminhos inferidos por saída reversa. O diagnóstico também lista rotinas ausentes e erros de decodificação no console do navegador, sem alterar a lógica de presença dos moradores.
+
+### V21
+NPCs: condições de desbloqueio conhecidas, recuperação por horários locais, substituições de destinos, rotas ponderadas por distância, progresso ao entrar no mapa e passagem por portas internas. Relatório local registra rotinas e sprites efetivamente carregados, sem enviar dados automaticamente. Ferramentas: pivô de empunhadura, rotação dos quadros e braço do regador; plantio tem animação sincronizada, partículas por ação. A instalação real não foi validada neste ambiente. Tempos e encaixes ainda aproximados.
