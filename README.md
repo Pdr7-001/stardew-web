@@ -89,3 +89,6 @@ As conexões explícitas prevalecem sobre caminhos inferidos por saída reversa.
 
 ### V21
 NPCs: condições de desbloqueio conhecidas, recuperação por horários locais, substituições de destinos, rotas ponderadas por distância, progresso ao entrar no mapa e passagem por portas internas. Relatório local registra rotinas e sprites efetivamente carregados, sem enviar dados automaticamente. Ferramentas: pivô de empunhadura, rotação dos quadros e braço do regador; plantio tem animação sincronizada, partículas por ação. A instalação real não foi validada neste ambiente. Tempos e encaixes ainda aproximados.
+
+### V22
+Corrige a normalização das estações e identificadores no catálogo local de cultivo, que podia bloquear sementes válidas. Mantém o estado de solo, rega, crescimento por fase, colheita e rebrota nos saves existentes. Mensagens explicam tentativas inválidas; um marcador geométrico próprio indica a planta se a textura importada estiver indisponível. Testes usam dados sintéticos, sem arquivos do jogo. A revisão não altera o sistema de NPCs.
