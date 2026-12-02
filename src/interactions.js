@@ -1,3 +1,4 @@
+import {civicState,donateMaterial,questLog,claimQuest} from './civic.js';
 import {buildNPCNetwork} from './npc-network.js';
 import {growPlots} from './farming.js';
 import {drawGrid,slotButton} from './interface.js';import {shopAction,shopOpen,getShop,stockEntries,buyItem} from './shops.js';import {interiorDoor} from './world.js';
@@ -17,6 +18,22 @@ export class InteriorActions{
  for(const entry of stock){const item=e.inventory.items.get(entry.id),used=e.session.shopPurchases?.[key+':'+entry.key]||0;if(used>=entry.stock)continue;const b=document.createElement('button'),icon=document.createElement('canvas'),label=document.createElement('span');icon.width=icon.height=32;label.textContent=item.name+' — '+entry.price+'g';b.append(icon,label);e.inventory.icon(icon,item).catch(console.warn);b.onclick=()=>{if(buyItem(e.inventory,e.session,entry,key)){e.inventory.draw(document.querySelector('#bar'));this.shop(spec)}else e.notice('Saldo insuficiente ou inventário cheio. ')};c.append(b)}
  if(!c.children.length)c.textContent='Nenhum item disponível para as condições atuais.'}
 
+ community(){
+  const e=this.e,state=civicState(e.session);
+  this.open('Projeto do bairro','Materiais entregues: '+state.donated+' / 3. '+(state.donated===3?'Projeto concluído!':'Colete materiais nos recipientes da vila.'),[
+   ...(state.donated<3?[['Entregar 1 material',async()=>{const result=donateMaterial(e.session,e.inventory);e.notice(result.message);if(result.ok){e.inventory.draw(document.querySelector('#bar'));if(result.complete){this.close();await e.showCivicScene();if(e.running)this.community()}else this.community()}}]]:[]),
+   ['Diário de objetivos',()=>this.journal()],['Fechar',()=>this.close()]
+  ]);
+ }
+ journal(){
+  const e=this.e,list=questLog(e.session);
+  this.open('Diário de objetivos','Acompanhe seus objetivos e resgate as recompensas.',[
+   ...list.map(q=>[q.title+' — '+q.current+'/'+q.goal+' · '+(q.claimed?'Recebida':q.reward+'g'),()=>{this.open(q.title,q.description+' ('+q.current+'/'+q.goal+').',[
+    ...(q.current===q.goal&&!q.claimed?[['Receber '+q.reward+'g',()=>{if(claimQuest(e.session,q.id))e.notice('Recompensa recebida!');this.journal()}]]:[]),
+    ['Voltar',()=>this.journal()]
+   ])}]),['Fechar',()=>this.close()]
+  ]);
+ }
  async sleep(){const e=this.e;this.open('Dormir','Encerrar o dia?', [['Sim',async()=>{if(e.session.shipped){for(const s of e.session.shipped)e.session.money+=(e.inventory.items.get(s.id)?.price||0)*s.count;e.session.shipped=[]}newDay(e.session);if(e.crops)growPlots(e.session,e.crops);e.clockTick=0;e.schedules=await loadSchedules(e.assets,e.homes,e.session,e.locations);e.npcNetwork=await buildNPCNetwork(e.assets,e.locations,e.schedules,p=>e.mapMetadata(p));await e.populate();this.close();await e.persistGame?.()}],['Não',()=>this.close()]])}
  async tv(){const e=this.e;const data=await localized(e.assets,'strings/stringsfromcsfiles');const entries=Object.entries(data).filter(([k,v])=>/^TV\.cs\./i.test(k)&&typeof v==='string');const pick=entries.filter(([k,v])=>/weather|forecast/i.test(k));this.open('Televisão','Selecione um canal.',[['Previsão do tempo',()=>this.open('Previsão do tempo',speechPages(pick[0]?.[1]||'Previsão ainda indisponível.',e.session.profile).map(p=>p.text).join('\n'))],['Desligar',()=>this.close()]])}
  shipping(){const e=this.e;const actions=e.inventory.slots.flatMap((s,i)=>{const item=s&&e.inventory.items.get(s.id);if(!item||item.tool||!(item.price>0))return [];return [['Enviar '+item.name+' × '+s.count,()=>{e.session.shipped??=[];e.session.shipped.push({...s});e.inventory.slots[i]=null;e.inventory.draw(document.querySelector('#bar'));this.shipping()}]]});this.open('Caixa de remessas','Os itens enviados serão vendidos no próximo dia.',actions)}

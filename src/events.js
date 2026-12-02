@@ -10,6 +10,22 @@ export class EventPlayer{
  async text(name,text){const el=this.el,portrait=el.querySelector('canvas'),e=this.engine;el.hidden=false;el.querySelector('strong').textContent=name;let img=null;const n=e.npcs.find(a=>a.name.toLowerCase()===name.toLowerCase());for(const p of [n?.portrait,'portraits/'+name+'.png'].filter(Boolean))if(name&&e.assets.has(p))try{img=await e.assets.image(p);break}catch{}
  for(const page of speechPages(text,e.session.profile,e.session)){el.querySelector('p').textContent=page.text;portrait.hidden=!img;if(img){const c=portrait.getContext('2d');c.clearRect(0,0,64,64);c.imageSmoothingEnabled=false;c.drawImage(img,...portraitRect(img,page.portrait),0,0,64,64)}await new Promise(r=>{el.querySelector('button').onclick=r})}el.hidden=true}
 
+ // The original engine's short narrated scenes have an explicit cancellation and
+ // completion lifecycle; they never mark a scene as seen when interrupted.
+ async playOriginalScene(scene){
+  if(this.active||!this.engine.running||!scene?.pages?.length)return false;
+  const e=this.engine,el=this.el,button=el.querySelector('button'),oldCamera=e.eventCamera,oldCutscene=e.cutscene;
+  this.active=true;e.cutscene=true;e.keys.clear();e.eventCamera=scene.focus||null;
+  try{
+   el.querySelector('canvas').hidden=true;el.querySelector('strong').textContent='Projeto do bairro';el.hidden=false;
+   for(const page of scene.pages){
+    if(!e.running)return false;el.querySelector('p').textContent=page;
+    const continued=await new Promise(resolve=>{this.cancelOriginalScene=()=>resolve(false);button.onclick=()=>resolve(true)});
+    if(!continued||!e.running)return false;
+   }
+   return true;
+  }finally{button.onclick=null;delete this.cancelOriginalScene;el.hidden=true;e.eventCamera=oldCamera;e.cutscene=oldCutscene;e.keys.clear();this.active=false}
+ }
  async play(script,mapPath){if(this.active)return false;const e=this.engine,s=e.session,ev=compileEvent(script);if(!eventCastValid(ev))return false;const images=new Map();for(const name of eventSpeakers(ev)){if(name.toLowerCase()==='farmer')continue;const def=e.homes.find(h=>h.name.toLowerCase()===name.toLowerCase())||{name,w:16,h:32};const img=await actorImage(e.assets,def,s,true);if(!img)return false;images.set(name.toLowerCase(),img)}const old={map:e.map,npcs:e.npcs,x:e.player.x,y:e.player.y,dir:e.player.dir};this.active=true;e.cutscene=true;e.keys.clear();const actors=new Map();
  try{if(mapPath&&mapPath!==e.map.path){e.map=await e.mapFor(mapPath);await e.decorate(e.map)}e.npcs=[];
  for(const a of ev.actors){const pos={x:(a.x+.5)*e.map.tw,y:(a.y+.5)*e.map.th,dir:a.dir};if(/^farmer$/i.test(a.name)){Object.assign(e.player,pos);actors.set('farmer',e.player);continue}const def=e.homes.find(h=>h.name.toLowerCase()===a.name.toLowerCase())||{name:a.name,w:16,h:32};const appearance=images.get(a.name.toLowerCase())||await actorImage(e.assets,def,s,true);if(!appearance)continue;const n={...pos,name:a.name,...appearance,moving:false};e.npcs.push(n);actors.set(a.name.toLowerCase(),n)}
