@@ -33,7 +33,7 @@ test('return uses the last safe approach, not a blocked or occluded portal',asyn
  const m=surface(),e=engine(m);
  e.lastSafeGround={path:m.path,x:6,y:5};
  await e.warp({name:'Mine',x:6,y:2,tx:0,ty:0});
- assert.equal(e.map.expedition!=null,true);
+ assert.equal(e.map.mineLobby,true);
  const saved=mineState(e.session).returnPoint;assert.ok(saved.y>=4);
  e.player.moving=true;e.player.phase=3;e.player.sitting=true;e.keys.add('w');
  await e.leaveMine();

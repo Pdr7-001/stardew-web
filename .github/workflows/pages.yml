@@ -25,8 +25,8 @@ jobs:
       - run: npm test
       - uses: actions/configure-pages@v5
       - run: |
-          bash scripts/build.sh dist v26
-          node scripts/check-build.mjs dist/v26
+          bash scripts/build.sh dist v27
+          node scripts/check-build.mjs dist/v27
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

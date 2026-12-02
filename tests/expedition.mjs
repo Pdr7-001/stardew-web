@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {LOBBY_PATH,isMineArea,makeMineLobby,lobbyInteraction} from '../src/mine-lobby.js';
+import {landingFootprint} from '../src/landing.js';
 import assert from 'node:assert/strict';
 import {mineLevel,minePath,mineEntranceName,mineState,roomState,makeMineMap,mineHit,mineGoal,mineInteraction,tickMine,attachMineEntrance,returnSurfacePath,mineItems,LAST_GALLERY} from '../src/expedition.js';
 import {Inventory} from '../src/inventory.js';
@@ -89,18 +91,68 @@ test('entry fallback is on a connected, walkable map region and never duplicates
  attachMineEntrance(m);assert.ok(m.mineAccess);assert.ok(m.mineAccess.x<6);
  const other={...m,mineAccess:null,warps:[{name:'Mine'}]};attachMineEntrance(other);assert.equal(other.mineAccess,null);
 });
-test('engine enters and exits original gallery without requiring imported mine maps',async()=>{
+test('engine enters the station, descends and returns to surface without imported mine maps',async()=>{
  const a=new Assets();a.add('maps/mountain.tmx',new Blob(['fixture']));
  const s=session(),surface={path:'maps/mountain.tmx',tw:16,th:16,warps:[],spawn:(x,y)=>({x:(x+.5)*16,y:(y+.5)*16}),decorated:true};
  const e=new Engine({getContext:()=>({})},a,{},()=>{},()=>false);
  e.running=true;e.map=surface;e.session=s;e.player=new Player({x:40,y:56});e.locations={};e.cache.set(surface.path,surface);
  e.populate=async()=>{};e.decorate=async()=>{};
- await e.warp({name:'Mine',tx:0,ty:0});assert.equal(e.map.path,minePath(1));assert.equal(e.player.y,200);
+ await e.warp({name:'Mine',tx:0,ty:0});assert.equal(e.map.path,LOBBY_PATH);
+ assert.equal(e.map.expedition,undefined);assert.ok(landingFootprint(e.map,e.player.x,e.player.y));
+ e.player.x=18*16+8;e.player.y=4*16+8;
+ await e.interact();assert.equal(e.map.path,minePath(1));assert.equal(e.player.y,200);
  assert.deepEqual(mineState(s).returnPoint,{path:surface.path,x:2,y:3});assert.equal(returnSurfacePath(a,s),surface.path);
- await e.leaveMine();assert.equal(e.map,surface);assert.equal(e.player.x,40);assert.equal(e.player.y,56);
+ await e.interact();assert.equal(e.map.path,LOBBY_PATH);assert.deepEqual({x:e.player.x,y:e.player.y},playerAt(e.map.fromGallery));
+ assert.ok(landingFootprint(e.map,e.player.x,e.player.y));
+ mineState(s).unlocked=3;Object.assign(e.player,playerAt({x:7,y:6}));await e.interact();
+ assert.equal(e.map.path,minePath(3));
+ await e.interact();assert.equal(e.map.path,LOBBY_PATH);
+ Object.assign(e.player,playerAt(e.map.entry));await e.interact();assert.equal(e.map,surface);assert.equal(e.player.x,40);assert.equal(e.player.y,56);
 });
 test('gallery renders independently of imported sprite sheets',()=>{
  const f=setup(),rects=[],ctx={fillRect(...args){rects.push(args)}};
  f.map.draw(ctx,{x:0,y:0},false);
  assert.ok(rects.length>f.map.w*f.map.h);
+});
+
+test('station has safe connected routes between entrance, stairs, cart and return landing',()=>{
+ const m=makeMineLobby(),s=session();
+ assert.ok(isMineArea(m.path));assert.ok(isMineArea(minePath(1)));assert.equal(isMineArea('maps/mountain.tmx'),false);
+ const q=[m.entry],seen=new Set([m.entry.x+':'+m.entry.y]);
+ for(let i=0;i<q.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const x=q[i].x+dx,y=q[i].y+dy,k=x+':'+y;
+  if(!seen.has(k)&&landingFootprint(m,x*16+8,y*16+8)){q.push({x,y});seen.add(k)}
+ }
+ for(const p of [m.entry,m.fromGallery,m.exit,m.stairs,{x:m.cart.x,y:m.cart.y+1}]){
+  assert.ok(seen.has(p.x+':'+p.y));assert.ok(landingFootprint(m,...Object.values(playerAt(p))));
+ }
+ assert.equal(m.blocked(...Object.values(playerAt(m.cart))),true);
+ assert.deepEqual(lobbyInteraction(s,m,playerAt(m.stairs)),{kind:'descend',level:1});
+ mineState(s).unlocked=5;
+ assert.deepEqual(lobbyInteraction(s,m,playerAt({x:7,y:6})),{kind:'cart',level:5});
+ assert.deepEqual(lobbyInteraction(s,m,playerAt(m.entry)),{kind:'surface'});
+ assert.equal(lobbyInteraction(s,m,playerAt({x:10,y:8})),null);
+});
+test('station rendering includes independent scenery and labels, with no mine assets',()=>{
+ const m=makeMineLobby(),rects=[],labels=[],ctx={fillRect(...args){rects.push(args)},fillText(label){labels.push(label)}};
+ m.draw(ctx,{x:0,y:0},false);
+ assert.ok(rects.length>m.w*m.h);assert.deepEqual(labels,['CARRINHO · E','ESCADA · E','SAÍDA · E']);
+ const n=rects.length;m.draw(ctx,{x:0,y:0},true);assert.equal(rects.length,n);
+});
+test('saved station restores its location, safe exit and unlocked galleries',async()=>{
+ const s=session(),m=makeMineLobby(),state=mineState(s);
+ state.unlocked=4;state.returnPoint={path:'maps/mountain.tmx',x:2,y:3};
+ const a=new Assets();a.add(state.returnPoint.path,new Blob(['fixture']));
+ const e=new Engine({getContext:()=>({})},a,{},()=>{},()=>false);
+ e.render=()=>{};e.populate=async()=>{e.npcs=[]};
+ const frame=globalThis.requestAnimationFrame;globalThis.requestAnimationFrame=()=>1;
+ try{
+  const pos=playerAt({x:17,y:5}),saved={map:m.path,...pos,session:JSON.parse(JSON.stringify(s))};
+  await e.start(saved.map,saved,{session:restoreSession(saved.session)});
+  assert.equal(e.map.path,LOBBY_PATH);assert.deepEqual({x:e.player.x,y:e.player.y},pos);
+  assert.deepEqual(mineState(e.session).returnPoint,state.returnPoint);
+  assert.equal(mineState(e.session).unlocked,4);
+  Object.assign(e.player,playerAt({x:8,y:6}));await e.interact();
+  assert.equal(e.map.path,minePath(4));assert.deepEqual(mineState(e.session).returnPoint,state.returnPoint);
+ }finally{globalThis.requestAnimationFrame=frame}
 });

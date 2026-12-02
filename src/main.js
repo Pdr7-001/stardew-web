@@ -1,4 +1,5 @@
-import {mineLevel,returnSurfacePath} from './expedition.js';
+import {returnSurfacePath} from './expedition.js';
+import {isMineArea} from './mine-lobby.js';
 import {npcReport,reportText} from './npc-report.js';
 import {drawGrid} from './interface.js';
 import {prologue} from './prologue.js';
@@ -68,7 +69,7 @@ async function start(resume,profile=null){
  }finally{working=false;$('#loading').hidden=true;controls(ready)}
 }
 
-function refreshSaveCard(){const p=saved?.session?.profile;$('#savecard').textContent=p?p.name+' · Fazenda '+p.farm+' · Dia '+saved.session.day+' · '+saved.session.money+'g':'Nenhuma partida salva neste navegador.';$('#openSave').disabled=!saved||!(assets?.has(saved.map)||mineLevel(saved.map)&&assets&&returnSurfacePath(assets,saved.session))}
+function refreshSaveCard(){const p=saved?.session?.profile;$('#savecard').textContent=p?p.name+' · Fazenda '+p.farm+' · Dia '+saved.session.day+' · '+saved.session.money+'g':'Nenhuma partida salva neste navegador.';$('#openSave').disabled=!saved||!(assets?.has(saved.map)||isMineArea(saved.map)&&assets&&returnSurfacePath(assets,saved.session))}
 function preview(){title.preview($('#charpreview'),{hair:Number($('#hair').value),shirt:Number($('#shirt').value),gender:$('#gender').value},Number($('#previewdir').value))}
 $('#hair').oninput=preview;$('#shirt').oninput=preview;$('#gender').onchange=preview;$('#previewdir').onchange=preview;for(const b of document.querySelectorAll('[data-step]'))b.onclick=()=>{const input=$('#'+b.dataset.step),n=Number(input.value)+Number(b.dataset.delta);input.value=(n+Number(input.max)+1)%(Number(input.max)+1);preview()};
 $('#start').onclick=()=>{if(key==='demo'){start(false);return}title.hide();$('#setup').hidden=true;$('#character').hidden=false;preview()};
