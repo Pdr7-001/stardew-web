@@ -39,7 +39,7 @@ $('#archive').addEventListener('change',async()=>{
  if(working)return;const file=$('#archive').files[0];if(!file)return;
  $('#folder').value='';resetImport();working=true;controls(false);
  try{const files=await unpackArchive(file,info);await prepare(new Assets(files),'local')}
- catch(e){fail(e)}finally{working=false;controls(ready)}
+ catch(e){$('#archive').value='';fail(e)}finally{working=false;controls(ready)}
 });
 $('#demo').onclick=async()=>{if(working)return;resetImport();$('#folder').value='';$('#archive').value='';working=true;controls(false);try{await prepare(await demoAssets(),'demo');$('#maps').value='maps/meadow.tmx'}catch(e){fail(e)}finally{working=false;controls(ready)}if(ready)await start(false)};
 async function start(resume,profile=null){

@@ -110,3 +110,6 @@ A entrada da mina abre uma estação original, com trilhos, carrinho, lanternas,
 
 ### V28 — Galerias compactas e acabamento visual
 Novas galerias têm 15×13 tiles (antes 19×15), 4–6 depósitos e 1–3 sentinelas. O objetivo de extrair dois depósitos e afastar as sentinelas continua; ambas as passagens são escadas de madeira. Salas já criadas permanecem com as dimensões e os objetos gravados, para não invalidar coordenadas do save. O saguão tem plataforma de carga, carrinho detalhado, passarela de madeira, lanternas e acabamento rochoso contínuo. O piso sem grade, faces de rocha, depósitos, escadas e criaturas usam arte original em pixel art procedimental; não copiam as texturas ou salas do jogo original. Testes sintéticos cobrem geração compacta, conectividade, compatibilidade com V27 e transições.
+
+### V29 — Importação RAR
+O seletor aceita RAR 4 e 5, ZIP, 7Z e pastas. RAR usa o decoder UnRAR em um worker isolado, extraindo somente recursos reconhecidos e suportando arquivos sólidos de volume único, sem senha. A extensão não é suficiente: a assinatura real é verificada. Erros de arquivo incompleto, senha e múltiplos volumes são informados. A importação é local; a seleção de pasta continua disponível. Limites de memória do navegador continuam aplicáveis (768 MiB compactado e 1,5 GiB descompactado). O save existente é preservado.

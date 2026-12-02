@@ -1,10 +1,10 @@
-// Extract a user-owned archive locally through libarchive's WASM worker.
+// Extract user-owned archives locally; RAR has a dedicated UnRAR worker.
 const MiB=1024*1024;
 export function resourcePath(path){
  const p=String(path).replaceAll('\\','/').split('/').filter(Boolean);
  if(p.some(x=>x==='..'||x==='__MACOSX'||x.startsWith('._')||x==='__proto__'||x==='constructor'||x==='prototype'))return null;
  const root=p.findIndex(x=>/^content(?: \(unpacked\))?$/i.test(x));
- const start=root>=0?root+1:p.findIndex(x=>/^(maps|characters|data|portraits|strings|tilesheets|audio|music|sounds|loosesprites|terrainfeatures|buildings|animals|fonts|effects|menus|tools|minigames|fishing)$/i.test(x));
+ const start=root>=0?root+1:p.findIndex(x=>/^(maps|characters|data|portraits|strings|tilesheets|audio|music|sounds|loosesprites|terrainfeatures|buildings|animals|fonts|effects|menus|tools|minigames|credits|fishing)$/i.test(x));
  if(start<0||start>=p.length-1||!/\.(xnb|png|json|tmx|tsx|tbin|wav|ogg|mp3|m4a)$/i.test(p.at(-1)))return null;
  return p.join('/');
 }
@@ -34,11 +34,49 @@ export function extractedFiles(entries,selected){
  if(files.length!==selected.size)throw Error('Alguns recursos não foram extraídos: '+files.length+' de '+selected.size);
  return {files,bytes};
 }
+// Use the actual signature, not the extension (which varies by file picker).
+export function archiveFormat(h){
+ const starts=bytes=>bytes.every((b,i)=>h[i]===b);
+ if(starts([0x52,0x61,0x72,0x21,0x1a,0x07,0x01,0x00]))return 'RAR5';
+ if(starts([0x52,0x61,0x72,0x21,0x1a,0x07,0x00]))return 'RAR4';
+ if(starts([0x50,0x4b,0x03,0x04])||starts([0x50,0x4b,0x05,0x06])||starts([0x50,0x4b,0x07,0x08]))return 'ZIP';
+ if(starts([0x37,0x7a,0xbc,0xaf,0x27,0x1c]))return '7Z';
+ return null;
+}
+export async function unpackRar(file,progress){
+ const worker=new Worker(new URL('./rar-worker.js',import.meta.url),{type:'module'});
+ try{
+  return await new Promise((resolve,reject)=>{
+   let timer;
+   const stop=()=>clearTimeout(timer);
+   const fail=message=>{stop();reject(Error(message))};
+   const arm=()=>{stop();timer=setTimeout(()=>fail('Tempo limite do leitor RAR. Tente compactar somente Content ou usar a pasta descompactada.'),300000)};
+   worker.onerror=e=>fail('Falha no leitor RAR: '+(e.message||'memória ou inicialização'));
+   worker.onmessageerror=()=>fail('Falha ao receber recursos descompactados do RAR.');
+   worker.onmessage=({data})=>{
+    if(data.kind==='progress'){progress(data.message);arm();return}
+    if(data.kind==='error'){fail(data.message);return}
+    if(data.kind==='done'){
+     stop();
+     try{
+      const files=data.entries.map(({path,blob})=>{
+       const f=new File([blob],path.split('/').pop(),{type:'application/octet-stream'});
+       Object.defineProperty(f,'webkitRelativePath',{value:path});return f;
+      });
+      resolve(files);
+     }catch(e){reject(e)}
+    }
+   };
+   progress('Inicializando leitor RAR local…');arm();worker.postMessage(file);
+  });
+ }finally{worker.terminate()}
+}
 export async function unpackArchive(file,progress=()=>{}){
  if(!file||file.size===0)throw Error('Selecione um arquivo compactado válido.');
- if(file.size>768*MiB)throw Error('Arquivo acima de 768 MiB. Compacte somente Content.');
- const h=new Uint8Array(await file.slice(0,8).arrayBuffer());
- if(!(h[0]===80&&h[1]===75)&&!(h[0]===82&&h[1]===97&&h[2]===114&&h[3]===33)&&!(h[0]===55&&h[1]===122&&h[2]===188&&h[3]===175))throw Error('Formato não reconhecido. Use RAR, ZIP ou 7Z.');
+ if(file.size>768*MiB)throw Error('Arquivo acima de 768 MiB. Compacte somente Content ou selecione uma pasta descompactada.');
+ const format=archiveFormat(new Uint8Array(await file.slice(0,8).arrayBuffer()));
+ if(!format)throw Error('Formato não reconhecido ou arquivo danificado. Use RAR 4/5, ZIP ou 7Z.');
+ if(format.startsWith('RAR')){progress(format+' detectado.');return unpackRar(file,progress)}
  const {wrap,proxy}=await import('../vendor/archive/comlink.mjs');
  const worker=new Worker(new URL('../vendor/archive/worker-bundle.js',import.meta.url),{type:'module'});
  let timer, rejectWorker;

@@ -24,3 +24,12 @@ tar -xzf "$tmp/comlink-4.4.1.tgz" -C "$tmp"
 cp "$tmp/package/dist/esm/comlink.mjs" "$dest/archive/"
 cp "$tmp/package/LICENSE" "$dest/archive/LICENSE-comlink"
 printf '%s\n' 'libarchive.js v2.0.2 (MIT), includes libarchive WASM; source: https://github.com/nika-begiashvili/libarchivejs/tree/v2.0.2' 'Comlink v4.4.1 (Apache-2.0); source: https://github.com/GoogleChromeLabs/comlink' > "$dest/archive/SOURCE.txt"
+
+# Dedicated RAR 4/5 decoder, including solid archives. Bundle the browser-only ESM.
+mkdir -p "$dest/rar"
+npm install --prefix "$tmp/rar" --no-save --no-package-lock --no-audit --no-fund --ignore-scripts node-unrar-js@2.0.2 esbuild@0.25.12
+rar="$tmp/rar/node_modules/node-unrar-js"
+"$tmp/rar/node_modules/.bin/esbuild" "$rar/esm/index.esm.js" --bundle --platform=browser --format=esm --outfile="$dest/rar/unrar.mjs"
+cp "$rar/esm/js/unrar.wasm" "$dest/rar/"
+cp "$rar/LICENSE.md" "$dest/rar/LICENSE-node-unrar-js.md"
+printf '%s\n' 'node-unrar-js v2.0.2 (MIT), UnRAR 6.1.7; source: https://github.com/YuJianrong/node-unrar.js/tree/v2.0.2' 'UnRAR source and license: https://www.rarlab.com/rar_add.htm' > "$dest/rar/SOURCE.txt"
