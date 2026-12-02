@@ -1,6 +1,7 @@
 // An original underground waystation, independent of imported mine levels.
 import {TileMap} from './map.js';
 import {mineLevel,mineState} from './expedition.js';
+import {drawCaveFloor,drawLadder,cavePalettes} from './cave-art.js';
 
 export const LOBBY_PATH='expedition:lobby';
 export const isMineArea=path=>path===LOBBY_PATH||Boolean(mineLevel(path));
@@ -25,29 +26,38 @@ export function lobbyInteraction(session,map,player){
  return null;
 }
 function drawLobby(ctx,map,cam){
- const rect=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x-cam.x),Math.round(y-cam.y),w,h)};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const n=(Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0,px=x*16,py=y*16;
-  if(map.rock(x,y)){
-   rect('#242a32',px,py,16,16);rect('#414953',px+1,py+1,14,12);rect('#69717a',px+2,py+1,11,2);
-   rect('#505862',px+2+n%4,py+5,6,2);rect('#303741',px,py+13,16,3);
-  }else{
-   rect(['#796553','#776150','#806b59'][n%3],px,py,16,16);
-   rect('#927963',px+2+n%10,py+3+(n>>>8)%9,2,1);
-   if(n%5===0)rect('#635244',px+4,py+11,3,2);
+ const rect=drawCaveFloor(ctx,map,cam,{...cavePalettes[0],floor:'#8a7862',dust:'#a18a70',grain:'#76614f'},45);
+ // An original timber loading platform and a stone landing for the shaft.
+ const platform=(x,y,w,h)=>{
+  rect('#503f34',x,y,w,h);rect('#a0825c',x+1,y+1,w-2,h-2);
+  for(let row=0;row<Math.floor((h-2)/5);row++){
+   const py=y+1+row*5;
+   rect('#b79768',x+1,py,w-2,2);rect('#72553a',x+1,py+4,w-2,1);
+   for(let i=12+(row%3)*7;i<w-1;i+=29){rect('#72553a',x+i,py,1,5);rect('#503f34',x+i-2,py+2,1,1)}
   }
+  rect('#574030',x+1,y+h-3,w-2,3);
+ };
+ platform(3*16,4*16,9*16,3*16);
+ platform(16*16,4*16,4*16,3*16);
+ for(let x=3;x<=5;x++)for(let y=9;y<=12;y++){
+  rect('#a59174',x*16+1,y*16+1,14,14);rect('#c0a98a',x*16+2,y*16+2,12,2);rect('#76634f',x*16+2,y*16+13,12,2);
  }
  // Timber sleepers; a short siding with a parked, usable ore cart.
  for(let x=3;x<=11;x++){rect('#433a35',x*16+2,5*16+1,8,16);rect('#aa977c',x*16,5*16+3,16,2);rect('#42454a',x*16,5*16+5,16,1);rect('#aa977c',x*16,5*16+12,16,2);rect('#42454a',x*16,5*16+14,16,1)}
  const cx=cart.x*16,cy=cart.y*16;
- rect('#332b28',cx-2,cy+1,35,14);rect('#596970',cx,cy-7,30,16);
- rect('#95a2a0',cx,cy-7,30,3);rect('#29363d',cx+4,cy-3,22,7);rect('#b2784f',cx+2,cy+6,26,3);
+ rect('#0004',cx-2,cy+8,35,7);rect('#343e43',cx+1,cy-6,30,13);
+ rect('#a1aaa5',cx,cy-8,32,3);rect('#4a585c',cx+1,cy-5,30,4);
+ rect('#2b333a',cx+4,cy-4,24,5);rect('#5d5248',cx+5,cy-3,5,3);rect('#837a6a',cx+12,cy-4,8,4);
+ rect('#7a8988',cx+2,cy+1,28,8);rect('#445358',cx+3,cy+7,26,3);
+ for(const dx of [5,14,23]){rect('#465359',cx+dx,cy+1,2,8);rect('#b7b8a4',cx+dx,cy+2,1,1)}
+ rect('#aa8257',cx+2,cy+9,28,2);
  for(const dx of [4,23]){rect('#22252b',cx+dx,cy+10,6,6);rect('#8b8b81',cx+dx+2,cy+12,2,2)}
- // Descent shaft: a dark opening and distinct wooden stair treads.
+ // A recognizable timber-framed stairwell with a real dark opening.
  const sx=stairs.x*16,sy=stairs.y*16;
- rect('#544237',sx-3,sy-4,22,24);rect('#21262d',sx,sy-1,16,18);
- for(let i=0;i<5;i++){rect(i%2?'#927458':'#ad8d66',sx+2,sy+i*3,12,2);rect('#4a3b31',sx+2,sy+i*3+2,12,1)}
- rect('#c4a07a',sx-3,sy-3,3,22);rect('#c4a07a',sx+16,sy-3,3,22);
+ rect('#39343a',sx-8,sy-7,32,27);rect('#625b59',sx-6,sy-9,28,6);
+ rect('#a9a098',sx-5,sy-9,26,2);rect('#7a5a3c',sx-5,sy-3,4,22);rect('#7a5a3c',sx+17,sy-3,4,22);
+ rect('#c5a176',sx-4,sy-3,1,22);rect('#c5a176',sx+18,sy-3,1,22);
+ drawLadder(rect,stairs);
  // South doorway, illuminated path and scattered storage crates.
  rect('#2d292c',exit.x*16-3,exit.y*16+1,22,30);
  rect('#ad8c64',exit.x*16-3,exit.y*16+1,3,27);rect('#ad8c64',exit.x*16+16,exit.y*16+1,3,27);
@@ -56,7 +66,7 @@ function drawLobby(ctx,map,cam){
   rect('#4c382f',px+1,py+1,14,15);rect('#9c754b',px+2,py+1,12,11);rect('#c49a65',px+3,py+2,10,2);rect('#79583c',px+3,py+5,10,1);rect('#79583c',px+3,py+9,10,1);rect('#4c382f',px+7,py+2,2,10);
  }
  for(const [x,y] of [[2,2],[11,1],[20,2],[2,10],[17,10]]){
-  const px=x*16,py=y*16;rect('#644937',px+5,py+1,6,11);rect('#e6b96a',px+5,py+3,6,6);rect('#fff1ae',px+7,py+4,2,3);
+  const px=x*16,py=y*16;rect('#6a5038',px+5,py+1,6,11);rect('#d69a51',px+3,py+2,10,9);rect('#f4d18d',px+5,py+3,6,6);rect('#fff1ae',px+7,py+4,2,3);rect('#53473d',px+4,py+10,8,2);
  }
  if(typeof ctx.fillText==='function'){
   const sign=(label,x,y)=>{rect('#392d2b',x-2,y-8,label.length*4+5,10);ctx.font='bold 6px monospace';ctx.fillStyle='#f5db9c';ctx.fillText(label,x-cam.x,y-cam.y)};

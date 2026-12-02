@@ -28,7 +28,7 @@ test('original expedition rooms are deterministic, unique, bounded and have free
   for(const p of [m.entry,m.exit,m.next])assert.equal(m.blocked(...Object.values(playerAt(p))),false);
   const all=[...r.nodes,...r.guards].map(p=>p.x+':'+p.y);
   assert.equal(new Set(all).size,all.length);
-  assert.equal(r.nodes.some(n=>n.x===9),false);
+  assert.equal(r.nodes.some(n=>n.x===m.entry.x),false);
  }
  assert.notDeepEqual(roomState(a,1).nodes,roomState(a,2).nodes);
  assert.equal(mineLevel('expedition:99'),0);
@@ -100,7 +100,7 @@ test('engine enters the station, descends and returns to surface without importe
  await e.warp({name:'Mine',tx:0,ty:0});assert.equal(e.map.path,LOBBY_PATH);
  assert.equal(e.map.expedition,undefined);assert.ok(landingFootprint(e.map,e.player.x,e.player.y));
  e.player.x=18*16+8;e.player.y=4*16+8;
- await e.interact();assert.equal(e.map.path,minePath(1));assert.equal(e.player.y,200);
+ await e.interact();assert.equal(e.map.path,minePath(1));assert.equal(e.player.y,e.map.entry.y*16+8);
  assert.deepEqual(mineState(s).returnPoint,{path:surface.path,x:2,y:3});assert.equal(returnSurfacePath(a,s),surface.path);
  await e.interact();assert.equal(e.map.path,LOBBY_PATH);assert.deepEqual({x:e.player.x,y:e.player.y},playerAt(e.map.fromGallery));
  assert.ok(landingFootprint(e.map,e.player.x,e.player.y));
@@ -155,4 +155,32 @@ test('saved station restores its location, safe exit and unlocked galleries',asy
   Object.assign(e.player,playerAt({x:8,y:6}));await e.interact();
   assert.equal(e.map.path,minePath(4));assert.deepEqual(mineState(e.session).returnPoint,state.returnPoint);
  }finally{globalThis.requestAnimationFrame=frame}
+});
+test('new galleries are compact and contain only a small set of mineable deposits and guards',()=>{
+ for(let seed=0;seed<20;seed++){
+  const s=newSession({},seed);mineState(s).unlocked=LAST_GALLERY;
+  for(let level=1;level<=LAST_GALLERY;level++){
+   const m=makeMineMap(s,level),room=m.expedition;
+   assert.equal(m.w,15);assert.equal(m.h,13);
+   assert.ok(room.nodes.length>=2&&room.nodes.length<=6);
+   assert.ok(room.guards.length>=1&&room.guards.length<=3);
+   for(const p of [m.entry,m.exit,m.next])assert.ok(landingFootprint(m,...Object.values(playerAt(p))));
+   const q=[m.entry],seen=new Set([m.entry.x+':'+m.entry.y]);
+   for(let i=0;i<q.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const x=q[i].x+dx,y=q[i].y+dy,k=x+':'+y;
+    if(!seen.has(k)&&!m.rock(x,y)){q.push({x,y});seen.add(k)}
+   }
+   assert.equal(seen.size,(m.w-2)*(m.h-2)-m.walls.size);
+  }
+ }
+});
+test('V27 gallery is kept at its original dimensions and preserves mined deposits and guards',()=>{
+ const s=session(),state=mineState(s);
+ const legacy={nodes:[{id:0,x:16,y:10,kind:'vale:amber',hp:1}],guards:[{id:0,x:17,y:11,hp:2,cooldown:0}],walls:['1:2','2:2'],broken:3,cleared:false};
+ state.rooms[1]=legacy;
+ const m=makeMineMap(restoreSession(JSON.parse(JSON.stringify(s))),1);
+ assert.equal(m.w,19);assert.equal(m.h,15);assert.deepEqual(m.entry,{x:9,y:12});
+ assert.deepEqual(m.expedition,legacy);
+ assert.ok(m.blocked(16*16+8,10*16+8));
+ assert.ok(m.blocked(17*16+8,11*16+8));
 });
