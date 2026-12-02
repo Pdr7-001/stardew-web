@@ -95,3 +95,6 @@ Corrige a normalização das estações e identificadores no catálogo local de 
 
 ### V23
 Corrige a prioridade das camadas na colisão de mapas: um piso superior explicitamente transitável pode atravessar água na camada inferior. Água sem passagem, camadas sólidas, obstáculos e limites continuam bloqueados. Verificado com mapas sintéticos e movimento nas quatro direções; a ponte específica da instalação local ainda precisa de validação.
+
+### V24 — Expedição subterrânea independente
+Acrescenta uma mina original de oito galerias geradas deterministicamente com depósitos de três minerais próprios, sentinelas móveis, colisão, gasto de energia, extração com picareta e combate simples com picareta/foice. A passagem adiante abre após afastar as sentinelas e extrair dois depósitos; o portal de saída fica sempre disponível. O estado da expedição e as recompensas persistem no mesmo save. Usa conexões de entrada reconhecidas nos mapas importados, ou um marcador original MINA em uma região caminhável da montanha. Não reproduz os andares, monstros, regras ou recursos da mina do jogo original. Verificado com dados sintéticos; a entrada da instalação local ainda precisa de validação.
