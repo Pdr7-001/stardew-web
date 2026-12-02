@@ -19,7 +19,13 @@ export function makeMineLobby(){
 }
 export function lobbyInteraction(session,map,player){
  const x=Math.floor(player.x/map.tw),y=Math.floor(player.y/map.th);
- const near=p=>Math.abs(p.x-x)+Math.abs(p.y-y)<=1;
+ const near=p=>p&&Math.abs(p.x-x)+Math.abs(p.y-y)<=1;
+ if(map.interactionPoints){
+  const groups=map.interactionPoints;
+  const candidates=Object.entries(groups).flatMap(([kind,points])=>points.filter(near).map(p=>({kind,d:Math.abs(p.x-x)+Math.abs(p.y-y)}))).sort((a,b)=>a.d-b.d);
+  const kind=candidates[0]?.kind;
+  return kind==='surface'?{kind}:kind==='descend'?{kind,level:1}:kind==='cart'?{kind,level:mineState(session).unlocked}:null;
+ }
  if(near(map.exit))return {kind:'surface'};
  if(near(map.stairs))return {kind:'descend',level:1};
  if(near(map.cart)||near({x:map.cart.x+1,y:map.cart.y}))return {kind:'cart',level:mineState(session).unlocked};

@@ -113,3 +113,7 @@ Novas galerias têm 15×13 tiles (antes 19×15), 4–6 depósitos e 1–3 sentin
 
 ### V29 — Importação RAR
 O seletor aceita RAR 4 e 5, ZIP, 7Z e pastas. RAR usa o decoder UnRAR em um worker isolado, extraindo somente recursos reconhecidos e suportando arquivos sólidos de volume único, sem senha. A extensão não é suficiente: a assinatura real é verificada. Erros de arquivo incompleto, senha e múltiplos volumes são informados. A importação é local; a seleção de pasta continua disponível. Limites de memória do navegador continuam aplicáveis (768 MiB compactado e 1,5 GiB descompactado). O save existente é preservado.
+
+
+### V30 — Adaptação de mapas locais para estações
+A estação pode usar um mapa carregado pelo importador local, sem gerar uma cópia de suas camadas ou texturas. A adaptação mantém a colisão e identifica a entrada, o retorno à superfície e interações de descida/carrinho a partir de propriedades do mapa; aceita os metadados ExpeditionDescent, ExpeditionCart, ExpeditionExit e EntryLocation. Se não houver metadados suficientes, fornece marcadores neutros em posições acessíveis. Se não houver mapa disponível, mantém a estação independente. Galerias compactas e progresso continuam intactos, inclusive a saída segura. O save registra o mapa de origem para evitar reutilizar coordenadas de outro cenário. Testes usam mapas sintéticos, não instalações comerciais.
