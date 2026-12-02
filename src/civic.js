@@ -1,5 +1,7 @@
 // Original collection, community project and quest systems for the independent engine.
 import {facingTiles} from './world.js';
+import {binResource} from './item-resources.js';
+import {paintItemSprite} from './item-sprites.js';
 export const civicItems=[
  {id:'vale:salvage',name:'Material recuperável',description:'Material para o projeto do bairro.',price:4,color:'#9ac5a4',sprite:null}
 ];
@@ -8,7 +10,7 @@ export const communityName=name=>/^(?:maps[\\/])?(?:communitycenter|communityhal
 export const isCommunityMap=map=>communityName(map?.path);
 export function civicState(session){
  const s=session.civic??={bins:{},collections:0,donated:0,claimed:{},scenes:{}};
- s.bins??={};s.claimed??={};s.scenes??={};
+ s.bins??={};s.recovered??={};s.claimed??={};s.scenes??={};
  s.collections=Math.max(0,Number(s.collections)||0);s.donated=Math.max(0,Math.min(3,Number(s.donated)||0));
  return s;
 }
@@ -64,9 +66,13 @@ export function civicTarget(player,map){
 export function collectBin(session,inventory,bin){
  const state=civicState(session),date=keyDate(session);
  if(state.bins[bin.key]===date)return {ok:false,message:'Este recipiente já foi verificado hoje.'};
- if(!inventory.add(salvage,1))return {ok:false,message:'Inventário cheio. Tente depois de liberar um espaço.'};
+ const item=binResource(inventory,session,bin.key);
+ if(!item)return {ok:false,message:'Nenhum material disponível no catálogo.'};
+ if(!inventory.add(item.id,1))return {ok:false,message:'Inventário cheio. Tente depois de liberar um espaço.'};
  state.bins[bin.key]=date;state.collections++;
- return {ok:true,message:'Material recuperável encontrado!'};
+ if(item.id!==salvage)state.recovered[item.id]=(state.recovered[item.id]||0)+1;
+ inventory.prepareSprite?.(item);
+ return {ok:true,itemId:item.id,message:item.name+' encontrado!'};
 }
 export function makeSearch(map,target,start){
  return {mapPath:map.path,target,start,hit:false};
@@ -84,8 +90,9 @@ export function searchMotion(action,t){
 export function donateMaterial(session,inventory){
  const state=civicState(session);
  if(state.donated>=3)return {ok:false,message:'Projeto concluído.'};
- const i=inventory.slots.findIndex(s=>s?.id===salvage&&s.count>0);
+ const i=inventory.slots.findIndex(s=>s&&s.count>0&&(s.id===salvage||state.recovered[s.id]>0));
  if(i<0)return {ok:false,message:'Você precisa de material recuperável.'};
+ const id=inventory.slots[i].id;if(id!==salvage)state.recovered[id]--;
  if(--inventory.slots[i].count===0)inventory.slots[i]=null;
  state.donated++;
  return {ok:true,complete:state.donated===3,message:state.donated===3?'Projeto concluído!':'Material entregue.'};
@@ -112,7 +119,7 @@ export function civicScene(session,map){
  if(state.donated>=3&&!state.scenes.finished)return {id:'finished',focus,pages:['O mural ganhou cores novas. O projeto de reaproveitamento está concluído!','Sua contribuição está registrada. Abra o diário de objetivos para receber a recompensa.']};
  return null;
 }
-export function drawCivic(ctx,map,session,cam,time,action){
+export function drawCivic(ctx,map,session,cam,time,action,inventory){
  const state=civicState(session);
  for(const o of map.civicObjects||[]){
   const x=o.x*map.tw-cam.x,y=o.y*map.th-cam.y;
@@ -123,7 +130,7 @@ export function drawCivic(ctx,map,session,cam,time,action){
    if(o.synthetic){ctx.fillStyle='#34454b';ctx.fillRect(x+3,y+5,10,11);ctx.fillStyle='#629a88';ctx.fillRect(x+4,y+6,8,8)}
    if(o.synthetic||active){ctx.fillStyle='#273f40';ctx.fillRect(x+2,y+4-lift,12,3);ctx.fillStyle='#a7d9b2';ctx.fillRect(x+5,y+3-lift,6,1)}
    ctx.fillStyle=state.bins[o.key]===keyDate(session)?'#7f8888':'#c2edb5';ctx.fillRect(x+7,y-3-lift,3,3);
-   if(active&&action.hit&&action.result?.ok){ctx.fillStyle='#d9f6b9';ctx.fillRect(x+5,y-8-lift,2,2);ctx.fillRect(x+10,y-6-lift,2,2)}
+   if(active&&action.hit&&action.result?.ok&&!paintItemSprite(ctx,inventory?.sprites?.get(action.result.itemId),x,y-18-lift,16)){ctx.fillStyle='#d9f6b9';ctx.fillRect(x+5,y-8-lift,2,2);ctx.fillRect(x+10,y-6-lift,2,2)}
   }else{
    ctx.fillStyle='#624e49';ctx.fillRect(x+1,y+2,14,13);ctx.fillStyle='#f7e3b7';ctx.fillRect(x+3,y+3,10,9);
    ctx.fillStyle=state.donated===3?'#489c78':'#a18067';for(let i=0;i<3;i++)ctx.fillRect(x+4+i*3,y+6,2,i<state.donated?5:2);

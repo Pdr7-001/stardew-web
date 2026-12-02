@@ -1,5 +1,7 @@
 // Original underground expeditions: independent rooms, enemies and resources.
 import {TileMap} from './map.js';
+import {depositResource} from './item-resources.js';
+import {paintItemSprite} from './item-sprites.js';
 import {drawCaveFloor,drawLadder,drawDeposit,drawCreature,cavePalettes} from './cave-art.js';
 export const LAST_GALLERY=8;
 export const mineItems=[
@@ -35,7 +37,7 @@ export function roomState(session,level){
  if(state.rooms[level])return state.rooms[level];
  const rand=rng((session.seed||0)^Math.imul(level,0x9e3779b1)),nodes=[],guards=[],used=new Set(),{w:W,h:H}=COMPACT;
  // Keep entrance, exit and a through corridor clear; randomized side deposits.
- function position(){let x,y,k;do{x=2+Math.floor(rand()*(W-4));y=3+Math.floor(rand()*(H-6));k=x+':'+y}while(x===Math.floor(W/2)||used.has(k));used.add(k);return {x,y}}
+ function position(){let x,y,k;do{x=2+Math.floor(rand()*(W-4));y=3+Math.floor(rand()*(H-6));k=x+':'+y}while(x===Math.floor(W/2)||used.has(k)||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>used.has((x+dx)+':'+(y+dy))));used.add(k);return {x,y}}
  for(let i=0;i<4+Math.floor(level/3);i++)nodes.push({...position(),id:i,kind:i%5===0&&level>=4?'vale:jade':i%3===0?'vale:amber':'vale:slate',hp:1+Math.floor(level/3)});
  for(let i=0;i<1+Math.floor((level-1)/3);i++)guards.push({...position(),id:i,hp:2+Math.floor(level/3),cooldown:0});
  const room={layout:2,nodes,guards,broken:0,cleared:false};room.walls=galleryWalls(session,level,room);return state.rooms[level]=room;
@@ -50,6 +52,16 @@ function clearConnected(walls,W,H){
  }
  return seen.size===(W-2)*(H-2)-walls.size;
 }
+// Do not generate a floor that asks the player to hit an unreachable object.
+export function galleryReachable(walls,room,W,H){
+ const mid=Math.floor(W/2),entry={x:mid,y:H-3},occupied=new Set([...room.nodes,...room.guards].map(p=>tileKey(p.x,p.y)));
+ const seen=new Set([tileKey(entry.x,entry.y)]),q=[entry],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let i=0;i<q.length;i++)for(const [dx,dy] of dirs){
+  const x=q[i].x+dx,y=q[i].y+dy,k=tileKey(x,y);
+  if(inside(x,y,W,H)&&!walls.has(k)&&!occupied.has(k)&&!seen.has(k)){seen.add(k);q.push({x,y})}
+ }
+ return seen.has(tileKey(mid,1))&&seen.has(tileKey(mid,H-2))&&[...room.nodes,...room.guards].every(p=>dirs.some(([dx,dy])=>seen.has(tileKey(p.x+dx,p.y+dy))));
+}
 export function galleryWalls(session,level,room){
  // Keep existing save objects, all exits, and two crossing paths free.
  const occupied=new Set([...room.nodes,...room.guards].map(p=>tileKey(p.x,p.y))),{w:W,h:H}=sizeOf(room),mid=Math.floor(W/2);
@@ -62,7 +74,7 @@ export function galleryWalls(session,level,room){
   if(rim&&rand()<.52||pillars&&rand()<.85||rand()<.025)candidates.push({x,y});
  }
  for(const {x,y} of candidates){
-  const k=tileKey(x,y);walls.add(k);if(!clearConnected(walls,W,H))walls.delete(k);
+  const k=tileKey(x,y);walls.add(k);if(!clearConnected(walls,W,H)||!galleryReachable(walls,room,W,H))walls.delete(k);
  }
  return [...walls];
 }
@@ -83,8 +95,23 @@ export function drawMine(ctx,map,cam,time=0){
  const room=map.expedition,p=map.palette,rect=drawCaveFloor(ctx,map,cam,p,map.level);
  drawLadder(rect,map.exit,{open:true,up:true});
  drawLadder(rect,map.next,{open:mineGoal(room)});
- for(const n of room.nodes)drawDeposit(rect,n,mineItems.find(i=>i.id===n.kind)?.color||p.light,p);
+ for(const n of room.nodes){
+  const sprite=map.depositSprites?.get(n.id);
+  if(sprite){rect('#0003',n.x*16+2,n.y*16+12,12,3);paintItemSprite(ctx,sprite,n.x*16-cam.x,n.y*16-cam.y,16)}
+  else drawDeposit(rect,n,mineItems.find(i=>i.id===n.kind)?.color||p.light,p);
+ }
  for(const g of room.guards)drawCreature(rect,g,map.level,time,p);
+}
+export async function prepareMineSprites(map,inventory,session){
+ if(!inventory)return map;
+ map.depositSprites=new Map();
+ await Promise.all(map.expedition.nodes.map(async n=>{
+  const item=depositResource(inventory,n,map.level,session.seed);
+  if(!item||!inventory.prepareSprite)return;
+  const sprite=await inventory.prepareSprite(item);
+  if(sprite)map.depositSprites.set(n.id,sprite);
+ }));
+ return map;
 }
 export function mineHit({session,map,inventory,x,y}){
  const room=map.expedition,stack=inventory.slots[inventory.selected],tool=stack?.id;
@@ -95,9 +122,10 @@ export function mineHit({session,map,inventory,x,y}){
  if(guard&&!['T:Pickaxe','T:Scythe'].includes(tool))return {ok:false,message:'Use a picareta ou a foice para afastar a sentinela.'};
  if((session.energy??270)<2)return {ok:false,message:'Sem energia. Volte à entrada para descansar.'};
  if(node){
-  if(node.hp===1&&!inventory.add(node.kind,1))return {ok:false,message:'Inventário cheio. Libere um espaço.'};
+  const item=depositResource(inventory,node,map.level,session.seed);
+  if(node.hp===1&&(!item||!inventory.add(item.id,1)))return {ok:false,message:'Inventário cheio. Libere um espaço.'};
   session.energy=(session.energy??270)-2;
-  if(--node.hp===0){room.nodes=room.nodes.filter(n=>n!==node);room.broken++}
+  if(--node.hp===0){room.nodes=room.nodes.filter(n=>n!==node);room.broken++;map.depositSprites?.delete(node.id);return {ok:true,itemId:item.id,message:item.name+' extraído! '+(mineGoal(room)?'Passagem liberada!':'Depósitos: '+room.broken+'/2.')}}
  }else{
   session.energy=(session.energy??270)-2;
   if(--guard.hp===0)room.guards=room.guards.filter(g=>g!==guard);
