@@ -89,11 +89,24 @@ export function drawDeposit(r,n,color,p){
  if(n.hp===1){r(p.shade,x+a+5,y+b+5,1,4);r(p.shade,x+a+4,y+b+5,2,1)}
 }
 export function drawCreature(r,g,level,time,p){
- const x=g.x*16,y=g.y*16,bob=Math.round(Math.sin(time/180+g.id)*1.5),k=(g.id+level)%3;
- const body=['#91a49a','#b19a72','#9a879c'][k],shade=['#546c65','#756048','#695975'][k],light=['#c9ded1','#dfcda6','#d5c0dc'][k];
+ const x=g.x*16,y=g.y*16,bob=Math.round(Math.sin(time/180+g.id)*1.5),kind=g.species||['crawler','burrower','wisp'][(g.id+level)%3];
  r('#0004',x+2,y+12,12,3);
- // Original subterranean beetles and stone critters, low rounded silhouettes.
- r(shade,x+3,y+6+bob,10,7);r(shade,x+1,y+9+bob,3,3);r(shade,x+12,y+9+bob,3,3);
- r(body,x+4,y+4+bob,8,8);r(body,x+2,y+7+bob,12,4);r(light,x+5,y+4+bob,5,2);
- r(shade,x+7,y+7+bob,1,5);r('#2c2734',x+4,y+8+bob,2,2);r('#2c2734',x+10,y+8+bob,2,2);
+ // Three original silhouettes: a plated crawler, bulky tunneler, and floating wisp.
+ if(kind==='crawler'){
+  for(const dx of [2,5,10,13])r('#485a55',x+dx,y+10+bob,2,3);
+  r('#435b56',x+3,y+5+bob,10,7);r('#769b8a',x+4,y+3+bob,8,8);
+  r('#b1c9b1',x+5,y+3+bob,5,2);r('#43645b',x+7,y+5+bob,1,6);
+  r('#282f36',x+4,y+8+bob,2,2);r('#282f36',x+10,y+8+bob,2,2);
+ }else if(kind==='burrower'){
+  r('#654f49',x+1,y+6+bob,14,7);r('#a48869',x+3,y+3+bob,10,9);
+  r('#c8ae82',x+5,y+2+bob,6,3);r('#755e51',x+2,y+7+bob,4,4);r('#755e51',x+10,y+7+bob,4,4);
+  r('#262936',x+5,y+6+bob,2,2);r('#262936',x+9,y+6+bob,2,2);
+ }else{
+  r('#4a405e',x+5,y+2+bob,6,10);r('#8878ad',x+3,y+4+bob,10,6);r('#b5a2d2',x+5,y+3+bob,6,5);
+  r('#e1d2ee',x+6,y+4+bob,4,2);r('#59436e',x+5,y+7+bob,1,2);r('#59436e',x+10,y+7+bob,1,2);
+  r('#776391',x+6,y+11+bob,4,2);r('#776391',x+7,y+13+bob,2,1);
+ }
+ // Small bar only after a hit, to show the enemy's remaining resilience.
+ const max=g.maxHp||2+Math.min(7,Math.floor(level/3));
+ if(g.hp<max){r('#302b35',x+2,y,12,2);r('#e2c67d',x+2,y,Math.max(1,Math.round(12*g.hp/max)),1)}
 }

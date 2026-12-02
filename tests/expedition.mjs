@@ -70,14 +70,14 @@ test('always possible to leave before finishing, and final gallery completes',()
  const m=makeMineMap(f.session,LAST_GALLERY);m.expedition.guards=[];m.expedition.broken=2;
  assert.deepEqual(mineInteraction(f.session,m,playerAt(m.next)),{kind:'exit',complete:true});
 });
-test('sentinels move toward player and reduce energy at close range with cooldown',()=>{
+test('sentinels move toward player and reduce health at close range with cooldown',()=>{
  const f=setup(),r=f.map.expedition;r.nodes=[];r.guards=[{x:5,y:5,hp:2,cooldown:0}];
  const p=playerAt({x:8,y:5});
  tickMine(f.session,f.map,p,1);assert.equal(r.guards[0].x,6);
  tickMine(f.session,f.map,p,1);assert.equal(r.guards[0].x,7);
- tickMine(f.session,f.map,p,1);assert.equal(f.session.energy,267);
- tickMine(f.session,f.map,p,.1);assert.equal(f.session.energy,267);
- f.session.energy=1;assert.equal(tickMine(f.session,f.map,p,1),true);
+ tickMine(f.session,f.map,p,1);assert.equal(f.session.health,94);assert.equal(f.session.energy,270);
+ tickMine(f.session,f.map,p,.1);assert.equal(f.session.health,94);assert.equal(f.session.energy,270);
+ f.session.health=1;assert.equal(tickMine(f.session,f.map,p,1),true);
 });
 test('save round trip preserves resources, damaged monsters, progress and exit point',()=>{
  const f=setup(),r=f.map.expedition;hit(f,r.nodes[0]);hit(f,r.guards[0]);

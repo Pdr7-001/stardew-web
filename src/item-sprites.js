@@ -31,6 +31,7 @@ export function paintItemSprite(ctx,sprite,x,y,size=32){
 // Visible, distinct placeholder only for genuinely missing local assets.
 export function paintMissingItem(ctx,item,x,y,size){
  const u=size/16,r=(color,a,b,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x+a*u,y+b*u,w*u,h*u)};
- if(item.color){r('#0003',3,12,10,3);r('#41444c',2,6,12,7);r(item.color,4,4,8,7);r('#ffffff66',5,4,4,2);r('#292e38',4,11,8,2)}
+ if(item.weapon){r('#0003',3,12,10,3);r('#d0d9df',10,2,3,8);r('#82949e',10,3,1,6);r('#d0d9df',7,8,4,3);r('#ba935e',5,10,6,2);r('#695046',5,12,3,3)}
+ else if(item.color){r('#0003',3,12,10,3);r('#41444c',2,6,12,7);r(item.color,4,4,8,7);r('#ffffff66',5,4,4,2);r('#292e38',4,11,8,2)}
  else{r('#403843',2,2,12,12);r('#b99470',3,3,10,1);r('#e9d9ae',7,5,2,1);r('#e9d9ae',9,6,1,2);r('#e9d9ae',7,8,2,1);r('#e9d9ae',7,11,2,2)}
 }

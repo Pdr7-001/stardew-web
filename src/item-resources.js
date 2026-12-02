@@ -7,6 +7,7 @@ const roles={
  ore:/\b(?:ore|minerio|carvao|coal)\b|item_.*_ore/,
  geode:/\b(?:geodes?|geodos?)\b|item_.*geode/,
  crystal:/\b(?:quartz|crystal|quartzo|cristal|gem|gema)\b/,
+ creature:/\b(?:insect|shell|chitin|essence|slime|fiber|quitina|essencia|fibra|carapaca)\b|monster_drop/,
  salvage:/\b(?:trash|garbage|driftwood|scrap|recyclable|lixo|sucata|reciclavel|broken\s+glass|vidro\s+quebrado)\b|recycl/
 };
 export function resourceItems(inventory,role){

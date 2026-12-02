@@ -1,3 +1,6 @@
+import {expeditionStats,recoverExpedition,processGeode,buyExpeditionEquipment,upgradePick,claimGalleryReward,expeditionEquipment} from './expedition-services.js';
+import {resourceItems} from './item-resources.js';
+import {mineState,LAST_GALLERY,renewGallery} from './expedition.js';
 import {civicState,donateMaterial,questLog,claimQuest} from './civic.js';
 import {buildNPCNetwork} from './npc-network.js';
 import {growPlots} from './farming.js';
@@ -18,6 +21,34 @@ export class InteriorActions{
  for(const entry of stock){const item=e.inventory.items.get(entry.id),used=e.session.shopPurchases?.[key+':'+entry.key]||0;if(used>=entry.stock)continue;const b=document.createElement('button'),icon=document.createElement('canvas'),label=document.createElement('span');icon.width=icon.height=32;label.textContent=item.name+' — '+entry.price+'g';b.append(icon,label);e.inventory.icon(icon,item).catch(console.warn);b.onclick=()=>{if(buyItem(e.inventory,e.session,entry,key)){e.inventory.draw(document.querySelector('#bar'));this.shop(spec)}else e.notice('Saldo insuficiente ou inventário cheio. ')};c.append(b)}
  if(!c.children.length)c.textContent='Nenhum item disponível para as condições atuais.'}
 
+ expeditionStation(){
+  const e=this.e,s=e.session,state=mineState(s),stats=expeditionStats(s),update=r=>{e.notice(r.message);e.inventory.draw(document.querySelector('#bar'));this.expeditionStation()};
+  const enter=async level=>{this.close();await e.warp({expeditionLevel:level,name:'Galeria '+level})};
+  this.open('Estação de exploração','Galeria liberada: '+state.unlocked+'/'+LAST_GALLERY+' · Vida: '+s.health+'/100 · Energia: '+s.energy+' · '+s.money+'g · Depósitos: '+stats.mined+' · Criaturas: '+stats.defeated,[
+   ['Continuar na galeria '+state.unlocked,()=>enter(state.unlocked)],
+   ['Escolher galeria',()=>this.open('Galerias disponíveis','Você pode retornar a qualquer galeria liberada.',[...Array.from({length:state.unlocked},(_,i)=>['Galeria '+(i+1),()=>enter(i+1)]),['Voltar',()=>this.expeditionStation()]])],
+   ['Baú de apoio',()=>this.chest('expedition:station-storage')],
+   ['Reexplorar uma galeria',()=>{
+    const today=[s.year,s.season,s.day].join(':'),available=Object.keys(state.rooms).map(Number).filter(level=>state.rooms[level].cleared&&state.rooms[level].renewed!==today&&!state.rooms[level].drops?.length);
+    this.open('Reexplorar galerias','Reabasteça depósitos e criaturas de uma galeria concluída, uma vez por dia. As recompensas de progresso não são repetidas.',[...available.map(level=>['Reabastecer galeria '+level,()=>update(renewGallery(s,level))]),['Voltar',()=>this.expeditionStation()]])
+   }],
+   ['Descansar na estação',()=>{recoverExpedition(s);update({message:'Vida recuperada e energia mínima restaurada.'})}],
+   ['Equipamentos',()=>this.open('Equipamentos de mineração','Saldo: '+s.money+'g · Picareta nível '+state.pickStrength,[
+    ...expeditionEquipment.map(item=>[item.name+' — '+item.price+'g',()=>update(buyExpeditionEquipment(s,e.inventory,item.id))]),
+    ...(state.pickStrength<3?[['Reforçar picareta — '+state.pickStrength*300+'g',()=>update(upgradePick(s))]]:[]),
+    ['Voltar',()=>this.expeditionStation()]
+   ])],
+   ['Abrir geodos (20g por unidade)',()=>{
+    const ids=new Set(resourceItems(e.inventory,'geode').map(i=>i.id)),actions=e.inventory.slots.flatMap((stack,i)=>stack&&ids.has(stack.id)?[[e.inventory.items.get(stack.id).name+' × '+stack.count,()=>update(processGeode(s,e.inventory,i))]]:[]);
+    this.open('Processamento de geodos',actions.length?'Selecione um geodo.':'Nenhum geodo no inventário.',[...actions,['Voltar',()=>this.expeditionStation()]])
+   }],
+   ['Recompensas de exploração',()=>{
+    const available=Object.keys(state.rooms).map(Number).filter(level=>level%4===0&&state.rooms[level].cleared&&!state.rewards[level]);
+    this.open('Recompensas',available.length?'Resgate suprimentos das galerias concluídas.':'Conclua galerias múltiplas de quatro para ganhar suprimentos.',[...available.map(level=>['Resgatar galeria '+level,()=>update(claimGalleryReward(s,e.inventory,level))]),['Voltar',()=>this.expeditionStation()]])
+   }],
+   ['Fechar',()=>this.close()]
+  ]);
+ }
  community(){
   const e=this.e,state=civicState(e.session);
   this.open('Projeto do bairro','Materiais entregues: '+state.donated+' / 3. '+(state.donated===3?'Projeto concluído!':'Colete materiais nos recipientes da vila.'),[
