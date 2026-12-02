@@ -92,3 +92,6 @@ NPCs: condições de desbloqueio conhecidas, recuperação por horários locais,
 
 ### V22
 Corrige a normalização das estações e identificadores no catálogo local de cultivo, que podia bloquear sementes válidas. Mantém o estado de solo, rega, crescimento por fase, colheita e rebrota nos saves existentes. Mensagens explicam tentativas inválidas; um marcador geométrico próprio indica a planta se a textura importada estiver indisponível. Testes usam dados sintéticos, sem arquivos do jogo. A revisão não altera o sistema de NPCs.
+
+### V23
+Corrige a prioridade das camadas na colisão de mapas: um piso superior explicitamente transitável pode atravessar água na camada inferior. Água sem passagem, camadas sólidas, obstáculos e limites continuam bloqueados. Verificado com mapas sintéticos e movimento nas quatro direções; a ponte específica da instalação local ainda precisa de validação.
